@@ -1,0 +1,48 @@
+/*
+ * Shared rules for the rebuilt Wrike landing page.
+ *
+ * Every section is rendered inside a wrapper `<folder>-root` element.
+ * Each wrapper creates its own stacking context (isolation: isolate) so that
+ * negative z-index layers inside a section (for example decorative
+ * backgrounds) stay above that section's own background instead of dropping
+ * behind the page. The section stylesheets themselves are wrapped in
+ * `@scope (.<folder>-root)` so their body/html resets and generic class
+ * names (.card, .container, .primary, .close, ...) cannot leak across
+ * sections or into the rest of the Yogyata app.
+ */
+.announcement-banner-main-root,
+.customer-logos-root,
+.wrike-ai-capabilities-root,
+.work-lifecycle-platform-root,
+.solutions-for-teams-root,
+.collaborate-2026-promotion-root,
+.integrations-root,
+.templates-and-professional-root,
+.customer-testimonials-root,
+.signup-call-to-action-root,
+.awards-and-certifications-root,
+.footer-root {
+  isolation: isolate;
+  width: 100%;
+}
+
+.wrike-page {
+  /* The page background matches Wrike so overscroll/rubber-banding does not
+     flash the Yogyata lavender page background. */
+  background: #fff;
+}
+
+/*
+ * Each wrapper is its own stacking context, so a later sibling would normally
+ * paint on top of a fixed overlay opened inside an earlier section. When a
+ * section opens a viewport-wide overlay (mega menu shade, trial modal, signup
+ * handoff modal, cookie dialog), lift that section's wrapper above the rest of
+ * the page for as long as the overlay is in the DOM.
+ */
+.announcement-banner-main-root:has(.menu-shade, .modal-backdrop),
+.work-lifecycle-platform-root:has(.modal-overlay),
+.signup-call-to-action-root:has(.modal-backdrop),
+.footer-root:has(.cookie-overlay) {
+  position: relative;
+  z-index: 1000;
+}

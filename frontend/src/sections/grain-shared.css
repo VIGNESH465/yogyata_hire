@@ -1,0 +1,34 @@
+/*
+ * Shared wrapper rules for the 10 captured Grain sections.
+ * Each section creates an isolated stacking context so negative z-index
+ * ambient/glow layers stay above that section's own background instead of
+ * slipping behind the page.
+ */
+.navigation-hero-and-customer-root,
+.universal-meeting-capture-root,
+.meeting-context-for-ai-root,
+.ai-agent-integrations-root,
+.team-collaboration-root,
+.productivity-results-root,
+.integrations-and-ai-root,
+.frequently-asked-questions-root,
+.free-plan-call-to-action-root,
+.footer-root {
+  isolation: isolate;
+  width: 100%;
+}
+
+.grain-page {
+  background: #ffffff;
+  width: 100%;
+}
+
+/* Lift section 1 above following siblings so sticky header dropdowns and mobile nav are never clipped behind section 2. */
+.navigation-hero-and-customer-root {
+  position: relative;
+  z-index: 40;
+}
+
+.navigation-hero-and-customer-root:has(.dropdown, .subdropdown, nav.mobile-open) {
+  z-index: 1000;
+}

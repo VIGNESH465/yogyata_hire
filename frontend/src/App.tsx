@@ -1,20 +1,24 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { MotionConfig } from 'framer-motion'
-import { LandingPage } from './pages/LandingPage'
-import { LoginPage } from './pages/LoginPage'
+import { BrowserRouter } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
+import { AuthProvider } from './context/AuthContext';
+import { AppDataProvider } from './context/AppDataContext';
+import { ToastProvider } from './context/ToastContext';
+import { AppRoutes } from './routes/AppRoutes';
 
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <ToastProvider>
+          <AuthProvider>
+            <AppDataProvider>
+              <AppRoutes />
+            </AppDataProvider>
+          </AuthProvider>
+        </ToastProvider>
       </BrowserRouter>
     </MotionConfig>
-  )
+  );
 }
 
-export default App
+export default App;

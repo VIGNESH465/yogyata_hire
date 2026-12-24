@@ -1,29 +1,103 @@
+@import './styles/tokens.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-    @apply bg-brand-50 text-brand-900 antialiased;
+    background-color: var(--yg-white);
+    color: var(--yg-text);
+    @apply antialiased;
   }
 
-  h1, h2, h3, h4 {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     letter-spacing: -0.025em;
   }
 }
 
 @layer components {
+  .yg-card {
+    @apply rounded-2xl border border-brand-100 bg-white shadow-soft transition-all duration-200;
+  }
+
+  .yg-card-hover {
+    @apply yg-card hover:border-brand-300 hover:shadow-card;
+  }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-[#7E4FF2] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/20 transition-all duration-150 hover:from-brand-900 hover:to-brand-900 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/20 transition-all duration-150 hover:bg-brand-700 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55;
   }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 shadow-sm transition-all duration-150 hover:border-brand-400 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-brand-900/80 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 disabled:opacity-55;
+  }
+
   .input {
-    @apply w-full rounded-xl border border-brand-100 bg-white px-3.5 py-2.5 text-sm text-brand-900 shadow-sm outline-none transition-colors placeholder:text-brand-900/40 hover:border-brand-600/40 focus:border-brand-600 focus:ring-2 focus:ring-brand-100;
+    @apply w-full rounded-xl border border-brand-200/80 bg-white px-3.5 py-2.5 text-sm text-brand-900 shadow-sm outline-none transition-colors placeholder:text-brand-900/40 hover:border-brand-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100;
   }
+
   .link {
-    @apply font-semibold text-brand-600 underline-offset-4 transition-colors hover:text-brand-900 hover:underline;
+    @apply font-semibold text-brand-600 underline-offset-4 transition-colors hover:text-brand-800 hover:underline;
+  }
+}
+
+@keyframes yg-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes yg-marquee-reverse {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.yg-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: yg-marquee 32s linear infinite;
+}
+
+.yg-marquee-track-reverse {
+  display: flex;
+  width: max-content;
+  animation: yg-marquee-reverse 36s linear infinite;
+}
+
+.yg-marquee-wrapper:hover .yg-marquee-track,
+.yg-marquee-wrapper:hover .yg-marquee-track-reverse {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yg-marquee-track,
+  .yg-marquee-track-reverse {
+    animation: none;
   }
 }
 
@@ -32,15 +106,31 @@ progress {
   border: 0;
   border-radius: 999px;
   overflow: hidden;
-  background: #E8E4F6;
+  background: #dbeafe;
 }
 progress::-webkit-progress-bar {
-  background: #E8E4F6;
+  background: #dbeafe;
 }
 progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #6D3BEB, #8F67F5);
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
   border-radius: 999px;
 }
 progress::-moz-progress-bar {
-  background: linear-gradient(90deg, #6D3BEB, #8F67F5);
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+}
+
+/* Clean scrollbars */
+.yg-scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.yg-scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.yg-scroll-thin::-webkit-scrollbar-thumb {
+  background: #bfdbfe;
+  border-radius: 999px;
+}
+.yg-scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: #93c5fd;
 }

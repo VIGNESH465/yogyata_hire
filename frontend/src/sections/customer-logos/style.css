@@ -1,0 +1,60 @@
+@font-face {
+  font-family: 'TT Norms Pro';
+  src: url('https://assets.21st.dev/42nd/studio/d19d0c7a11cba94d652e0dc0e447c459a45b5fb390fc672e0e5c45deea7fce9b/assets/TT-Norms-Pro-DemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@keyframes customer-logos-roll { from { transform: translateX(0); } to { transform: translateX(calc((100% + 32px) / -3)); } }
+@keyframes customer-logos-roll-2 { from { transform: translateX(0); } to { transform: translateX(calc((100% + 24px) / -3)); } }
+
+@scope (.customer-logos-root) {
+  :scope { line-height: normal; -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; font-feature-settings: normal; }
+  ol, ul { list-style: revert; margin: revert; padding: revert; }
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; font-size: revert; font-weight: revert; letter-spacing: revert; margin: revert; }
+  p, blockquote, figure, figcaption, dl, dd, pre { margin: revert; }
+  img, video { max-width: revert; height: revert; display: revert; }
+  svg { display: revert; vertical-align: revert; }
+
+  * { box-sizing: border-box }
+
+  :scope { margin: 0; background: #fff; color: #000; font-family: 'TT Norms Pro', Arial, sans-serif }
+
+  .customer-logos { background: #fff; padding: 0 0 112px }
+
+  .container { width: calc(100% - 80px); max-width: 1220px; margin-inline: auto }
+
+  .caption { margin: 0 0 16px; text-align: center; color: #657694; font-size: 12px; font-weight: 600; line-height: 1.3; letter-spacing: 1.5px; text-transform: uppercase }
+
+  .logo-window { overflow: hidden; position: relative; height: 50px }
+
+  .logo-window::before, .logo-window::after { content: ''; position: absolute; top: 0; height: 100%; width: 150px; z-index: 1; pointer-events: none }
+
+  .logo-window::before { left: 0; background: linear-gradient(90deg, #fff, rgba(235,245,243,0)) }
+
+  .logo-window::after { right: 0; background: linear-gradient(270deg, #fff, rgba(235,245,243,0)) }
+
+  .logo-track { display: flex; width: max-content; gap: 32px; animation: customer-logos-roll 26.127s linear infinite; will-change: transform }
+
+  .logo-group { display: flex; flex-shrink: 0; gap: 32px }
+
+  .logo { display: flex; justify-content: center; min-width: 60px; max-width: 250px; height: 50px }
+
+  .logo img { display: block; height: 50px; width: auto; user-select: none }
+
+  @media (min-width: 1024px) { .logo-window:hover .logo-track, .logo-window:focus-within .logo-track { animation-play-state: paused; } }
+
+  @media (max-width: 767px) {
+  .customer-logos { padding-bottom: 84px; }
+  .container { width: calc(100% - 40px); }
+  .caption { margin-bottom: 12px; }
+  .logo-window { margin-inline: -20px; }
+  .logo-window::before, .logo-window::after { display: none; }
+  .logo-track, .logo-group { gap: 24px; }
+  .logo-track { animation-duration: 26.232s; }
+  .logo-track {
+      animation-name: customer-logos-roll-2;
+    }
+}
+
+  @media (prefers-reduced-motion: reduce) { .logo-track { animation: none; transform: none; } }
+}

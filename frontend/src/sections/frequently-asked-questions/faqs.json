@@ -1,0 +1,42 @@
+[
+  {
+    "question": "What is Yogyata?",
+    "answer": "<p>Yogyata is an end-to-end, AI-powered recruitment and onboarding platform designed to streamline candidate screening, practical project assessments, and employee induction through an objective, merit-based workflow.</p>"
+  },
+  {
+    "question": "How does the end-to-end Yogyata workflow work?",
+    "answer": "<p>The workflow spans five stages: (1) Application and Resume Submission, (2) AI-Driven Resume Shortlisting, (3) Practical Application Assessment, (4) Automated Project Evaluation, and (5) Structured Onboarding.</p>"
+  },
+  {
+    "question": "Who are the user roles in Yogyata?",
+    "answer": "<p>Yogyata separates access into two roles: <strong>Administrators</strong> (Recruiters and Hiring Managers) who manage requisitions, shortlisting, assessments, and onboarding; and <strong>Applicants</strong> (Candidates) who browse roles, submit resumes and .zip projects, accept offers, and upload onboarding records.</p>"
+  },
+  {
+    "question": "How are resumes shortlisted?",
+    "answer": "<p>Submitted resumes are evaluated against defined role criteria to extract qualifications, generate concise summaries, and produce transparent candidate rankings that assist recruiters during shortlisting.</p>"
+  },
+  {
+    "question": "What happens during the practical project assessment?",
+    "answer": "<p>Shortlisted candidates receive a real-world project brief. They build a functional application using AI-assisted development workflows, package the source code into a single .zip archive, and submit it through the applicant portal.</p>"
+  },
+  {
+    "question": "How are submitted .zip project archives evaluated?",
+    "answer": "<p>The platform inspects the submitted archive for code structure, implementation quality, and adherence to project requirements, then generates a structured evaluation scorecard with technical findings for human reviewers.</p>"
+  },
+  {
+    "question": "Does AI make the final hiring decision?",
+    "answer": "<p>No. AI-assisted resume screening and automated project evaluation act strictly as decision-support tools. Recruiters and hiring managers remain responsible for every shortlist and final selection decision.</p>"
+  },
+  {
+    "question": "What is included in structured onboarding?",
+    "answer": "<p>Selected candidates receive offer documentation for digital acceptance, submit required verification records, and complete assigned onboarding checklists while administrators verify documents and track readiness.</p>"
+  },
+  {
+    "question": "What are the three implementation phases?",
+    "answer": "<p><strong>Phase 1</strong> covers the core platform, role-based access control, job board, and resume screening. <strong>Phase 2</strong> adds the practical assessment engine, .zip validation pipeline, and reviewer scorecards. <strong>Phase 3</strong> delivers offer workflows, document verification checklists, and lifecycle status notifications.</p>"
+  },
+  {
+    "question": "Is this build connected to a live backend or AI API?",
+    "answer": "<p>No. This build is strictly the interactive frontend implementation using mock data and client-side state, structured cleanly so a FastAPI, PostgreSQL, and Gemini API backend can be integrated later without rebuilding the UI.</p>"
+  }
+]

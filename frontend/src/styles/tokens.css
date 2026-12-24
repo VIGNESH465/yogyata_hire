@@ -1,0 +1,42 @@
+/* Yogyata Design System Tokens — Clean Blue & White SaaS Theme */
+:root {
+  /* Brand colors */
+  --yg-primary: #2563eb;
+  --yg-primary-hover: #1d4ed8;
+  --yg-primary-dark: #0f2a56;
+  --yg-primary-deep: #0a1c3d;
+  --yg-lavender-50: #eff6ff;
+  --yg-lavender-100: #dbeafe;
+  --yg-lavender-200: #bfdbfe;
+  --yg-accent: #3b82f6;
+  --yg-accent-bright: #60a5fa;
+
+  /* Neutrals */
+  --yg-white: #ffffff;
+  --yg-surface: #f4f8ff;
+  --yg-border: #dce7fa;
+  --yg-text: #0f1f3d;
+  --yg-text-secondary: #334a73;
+  --yg-text-muted: #5d7299;
+
+  /* Semantic */
+  --yg-success: #0d9468;
+  --yg-success-bg: #ecfdf5;
+  --yg-warning: #b45309;
+  --yg-warning-bg: #fffbeb;
+  --yg-danger: #be123c;
+  --yg-danger-bg: #fff1f2;
+  --yg-info: #1d4ed8;
+  --yg-info-bg: #eff6ff;
+
+  /* Radii */
+  --yg-radius-sm: 0.5rem;
+  --yg-radius-md: 0.75rem;
+  --yg-radius-lg: 1rem;
+  --yg-radius-xl: 1.25rem;
+  --yg-radius-2xl: 1.5rem;
+
+  /* Shadows */
+  --yg-shadow-card: 0 1px 3px rgba(15, 42, 86, 0.04), 0 10px 28px -10px rgba(37, 99, 235, 0.09);
+  --yg-shadow-hover: 0 8px 28px rgba(37, 99, 235, 0.16);
+}

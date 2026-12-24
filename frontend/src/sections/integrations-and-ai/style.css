@@ -1,0 +1,45 @@
+@font-face{font-family:Inter;src:url('https://assets.21st.dev/42nd/studio/54800ccf93a059331d422acebab3eaa969f369c28254de0bbced72dc288fbdbc/assets/inter-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url('https://assets.21st.dev/42nd/studio/54800ccf93a059331d422acebab3eaa969f369c28254de0bbced72dc288fbdbc/assets/inter-semibold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Poppins;src:url('https://assets.21st.dev/42nd/studio/54800ccf93a059331d422acebab3eaa969f369c28254de0bbced72dc288fbdbc/assets/poppins-semibold.woff2') format('woff2');font-weight:600;font-display:swap}
+
+
+@scope (.integrations-and-ai-root) {
+  :scope { line-height: normal; -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; font-feature-settings: normal; }
+  ol, ul { list-style: revert; margin: revert; padding: revert; }
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; font-size: revert; font-weight: revert; letter-spacing: revert; margin: revert; }
+  p, blockquote, figure, figcaption, dl, dd, pre { margin: revert; }
+  img, video { max-width: revert; height: revert; display: revert; }
+  svg { display: revert; vertical-align: revert; }
+
+*{box-sizing:border-box}:scope{margin:0;background:#fff;color:#313232;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:1.6}
+.integrations-section{display:flex;justify-content:center;padding:80px 0;background:linear-gradient(#f0f0f066,#fff);border-radius:3px;isolation:isolate}
+.container{position:relative;width:100%;max-width:1440px;padding:0 30px}
+.stack{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;margin-bottom:32px;text-align:center}
+h1{font-family:Poppins,Georgia,sans-serif;font-size:38px;font-weight:600;line-height:1.25;margin:0}
+.description{width:800px;max-width:100%}
+p{margin:0;padding-bottom:40px;color:#707070;font-size:20px;line-height:32px;letter-spacing:-.4px}
+.spacer{width:16px;height:16px}
+.explore-button{position:absolute;bottom:-6.25px;display:block;border-radius:8px;background:#e6e6e6;color:#141414;padding:16px 20px;font-size:14px;line-height:20px;font-weight:600;text-decoration:none;transition:all .2s ease;cursor:pointer}
+.explore-button:hover{background:#f0f0f0}
+.explore-button:focus-visible{outline:2px solid #313232;outline-offset:3px}
+.diagram{position:relative;width:900px}
+.diagram img{display:inline-block;vertical-align:middle;max-width:100%;width:auto;height:auto;pointer-events:none}
+@media(max-width:991px){.diagram{width:100%;max-width:1200px}.container{padding:0 24px}h1{font-size:32px}}
+@media(max-width:767px){.diagram{display:none}h1{font-size:28px}}
+@media(max-width:479px){h1{font-size:24px;margin-bottom:-12px}}
+.intro{max-width:100%}
+.integrations-section{background-color:#FFFFFF}
+.yg-role-actions{display:flex;justify-content:center;gap:12px;margin-top:-16px}
+.yg-static-btn{position:static!important}
+.yg-roles-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%;max-width:1140px;margin-top:24px;text-align:left}
+.yg-role-card{background:#fff;border:1px solid #DCE7FA;border-radius:20px;padding:32px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 10px 30px rgba(15,35,28,.05)}
+.yg-role-card-head{padding-bottom:16px;border-bottom:1px solid #EAF1FC;margin-bottom:20px}
+.yg-role-card-head h2{font:600 24px/1.25 Poppins,sans-serif;color:#141817;margin:0}
+.yg-role-card-head span{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#1D4ED8;background:#EFF6FF;border-radius:999px;padding:4px 12px}
+.yg-role-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.yg-role-card li strong{display:block;font-size:15px;color:#141817;margin-bottom:2px}
+.yg-role-card li p{margin:0!important;padding:0!important;font-size:13px!important;line-height:1.55!important;color:#5c6b67!important;letter-spacing:0!important}
+.yg-role-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:24px;padding:12px 18px;border-radius:10px;background:#2563EB;color:#fff;font-size:14px;font-weight:600;text-decoration:none;transition:background .2s}
+.yg-role-cta:hover{background:#1E40AF}
+@media(max-width:900px){.yg-roles-grid{grid-template-columns:1fr}.yg-role-card{padding:24px}}
+}
