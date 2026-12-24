@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Platform",
+    "links": [
+      { "text": "Application Portal", "href": "#workflow", "target": "", "animated": true },
+      { "text": "Resume Shortlisting", "href": "#shortlisting", "target": "", "animated": true },
+      { "text": "Practical Assessments", "href": "#assessments", "target": "", "animated": true },
+      { "text": "Onboarding", "href": "#onboarding", "target": "", "animated": true }
+    ]
+  },
+  {
+    "title": "User Roles",
+    "links": [
+      { "text": "Administrators", "href": "#roles", "target": "", "animated": true },
+      { "text": "Applicants", "href": "#roles", "target": "", "animated": true },
+      { "text": "Candidate Portal", "href": "/candidate/dashboard", "target": "", "animated": true },
+      { "text": "Recruiter Portal", "href": "/recruiter/dashboard", "target": "", "animated": true }
+    ]
+  },
+  {
+    "title": "Roadmap",
+    "links": [
+      { "text": "Phase 1 · Screening", "href": "#roadmap", "target": "", "animated": true },
+      { "text": "Phase 2 · Assessments", "href": "#roadmap", "target": "", "animated": true },
+      { "text": "Phase 3 · Onboarding", "href": "#roadmap", "target": "", "animated": true }
+    ]
+  },
+  {
+    "title": "Access",
+    "links": [
+      { "text": "Sign In", "href": "/login", "target": "", "animated": true },
+      { "text": "Candidate Sign Up", "href": "/register/candidate", "target": "", "animated": true },
+      { "text": "Request Recruiter Access", "href": "/register/recruiter", "target": "", "animated": true },
+      { "text": "FAQ", "href": "#faq", "target": "", "animated": true }
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+@font-face{font-family:Inter;src:url('https://assets.21st.dev/42nd/studio/8e9385b71d78ca994d6c2b8f36c2259d9c41da6b778fd107718ee12dcad3ce1c/assets/inter-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url('https://assets.21st.dev/42nd/studio/8e9385b71d78ca994d6c2b8f36c2259d9c41da6b778fd107718ee12dcad3ce1c/assets/inter-500.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url('https://assets.21st.dev/42nd/studio/8e9385b71d78ca994d6c2b8f36c2259d9c41da6b778fd107718ee12dcad3ce1c/assets/inter-600.woff2') format('woff2');font-weight:600;font-display:swap}
+
+
+@scope (.free-plan-call-to-action-root) {
+  :scope { line-height: normal; -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; font-feature-settings: normal; }
+  ol, ul { list-style: revert; margin: revert; padding: revert; }
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; font-size: revert; font-weight: revert; letter-spacing: revert; margin: revert; }
+  p, blockquote, figure, figcaption, dl, dd, pre { margin: revert; }
+  img, video { max-width: revert; height: revert; display: revert; }
+  svg { display: revert; vertical-align: revert; }
+
+*{box-sizing:border-box}:scope{margin:0;background:#fff;color:#141414;font-family:Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased} .section-shell{width:100%;padding:2px 30px 24px}.free-plan-cta{height:460px;border-radius:40px;background:linear-gradient(114deg,rgba(59,130,246,0.14),rgba(37,99,235,0.05));box-shadow:inset 0 0 12px #0000000d;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}.cta-content{position:relative;z-index:1;width:50%;display:flex;flex-direction:column;align-items:center;gap:16px;margin-bottom:32px;text-align:center}.cta-heading{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:32px;width:100%}h1{width:500px;max-width:100%;margin:0;color:#000;font-size:32px;font-weight:600;line-height:1.3}p{width:360px;max-width:100%;margin:0;font-size:20px;line-height:30px;letter-spacing:-.4px;opacity:.6}.cta-actions{display:flex;gap:16px;align-items:center}.button{display:inline-flex;align-items:center;justify-content:center;padding:13px 24px;border:1px solid;border-radius:8px;text-decoration:none;font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;transition:all .2s ease}.primary{background:#2563EB;border-color:#2563EB;color:#fff}.primary:hover{background:#3B82F6;border-color:#60A5FA}.secondary{background:rgba(255,255,255,.4);border-color:#949494;color:#141414}.secondary:hover{background:rgba(255,255,255,.8);border-color:#2563EB}.button:focus-visible{outline:2px solid #141414;outline-offset:4px}.retention{display:flex;align-items:center;gap:8px;font-size:14px;line-height:21px}.retention img{width:24px;height:24px}.card{position:absolute;pointer-events:none;user-select:none;height:auto}.card-recording{width:25%;left:-101px;top:100px;transform:rotate(15deg)}.card-summary{width:33%;right:-87px;bottom:-60px;transform:rotate(-20deg)}
+@media(min-width:1441px){.card-summary{right:-50px;bottom:-46px}}
+@media(max-width:991px){.free-plan-cta{align-items:flex-start;padding-top:60px}.cta-content{width:70%}.card-recording{width:24%;top:auto;left:-3%;bottom:-10%;transform:rotate(10deg)}.card-summary{width:25%;right:-3%;bottom:-5%;transform:rotate(-10deg)}}
+@media(max-width:767px){.section-shell{padding-left:20px;padding-right:20px}.free-plan-cta{height:600px;padding:40px 18px 0}.cta-content{width:100%;margin:auto 0}.card-recording{width:40%;left:0;bottom:-10%;transform:rotate(9deg)}.card-summary{width:40%}}
+@media(max-width:479px){.free-plan-cta{height:400px;padding:0 32px;border-radius:40px}.section-shell{padding-bottom:0}.card{display:none}h1{font-size:26px;line-height:1.3}.cta-heading{margin-bottom:16px}p{font-size:18px;line-height:27px}.cta-content{gap:16px}.cta-actions{gap:10px}.button{padding:13px 16px}.retention{font-size:12px;line-height:18px;text-align:left;gap:6px}.retention img{flex-shrink:0}}
+.yg-cta-mini{background:#fff;border:1px solid #BFDBFE;border-radius:18px;padding:18px 20px;box-shadow:0 18px 40px rgba(37,99,235,0.14);display:flex;flex-direction:column;gap:4px;text-align:left}
+.yg-cta-mini small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1D4ED8}
+.yg-cta-mini strong{font:600 18px/1.2 Poppins,sans-serif;color:#141817}
+.yg-cta-mini span{font-size:12px;color:#5a6965}
+}

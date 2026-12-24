@@ -1,0 +1,39 @@
+@font-face{font-family:TTNorms;src:url('https://assets.21st.dev/42nd/studio/600874df9688dac215db5dfe27e46e4dc97b68ebe776ffc01628132a1dd880e9/assets/regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:TTNorms;src:url('https://assets.21st.dev/42nd/studio/600874df9688dac215db5dfe27e46e4dc97b68ebe776ffc01628132a1dd880e9/assets/demibold.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
+
+@scope (.collaborate-2026-promotion-root) {
+  :scope { line-height: normal; -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; font-feature-settings: normal; }
+  ol, ul { list-style: revert; margin: revert; padding: revert; }
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; font-size: revert; font-weight: revert; letter-spacing: revert; margin: revert; }
+  p, blockquote, figure, figcaption, dl, dd, pre { margin: revert; }
+  img, video { max-width: revert; height: revert; display: revert; }
+  svg { display: revert; vertical-align: revert; }
+
+  * {box-sizing:border-box}
+
+  :scope {margin:0;background:#fff;font-family:TTNorms,Arial,sans-serif;color:#162136}
+
+  .promotion {padding:38px 0 42px}
+
+  .promotion-card {position:relative;max-width:1236px;margin:0 auto;padding:64px;overflow:hidden;border-radius:20px;background:#f2f5fa}
+
+  .promotion-content {position:relative;z-index:1;width:calc(100% * 7 / 12 - 16px);margin:0 8px}
+
+  h2 {font-feature-settings:"ss01","ss02","ss03","ss04","ss06","tnum";text-wrap:pretty;font-size:32px;line-height:1.2;font-weight:600;margin:0}
+
+  p {text-wrap:pretty;margin:16px 0 0;font-size:18px;line-height:1.4;font-weight:400;color:#2b3a57}
+
+  .watch-button {display:inline-flex;justify-content:center;align-items:center;min-width:200px;height:60px;margin-top:36px;padding:14px 22px;border-radius:12px;background:#162136;color:#fff;text-decoration:none;font-size:20px;font-weight:600;line-height:28px;outline:none;transition:background-color .15s linear,border-color .15s linear,color .15s linear,box-shadow .15s linear}
+
+  .watch-button:hover, .watch-button:focus {background:#14ff75;color:#162136}
+
+  .promotion-art {position:absolute;right:0;top:0;width:495px;height:100%}
+
+  .promotion-art img {width:100%;height:100%;display:flex;object-fit:cover;object-position:left center}
+
+  @media(max-width:1279px){.promotion-card{margin-inline:24px;padding:56px}p{margin-top:14px}.promotion-art{width:373px}}
+
+  @media(max-width:1023px){.promotion-card{padding:56px 28px}.promotion-content{width:auto}.promotion-art{display:none}}
+
+  @media(max-width:767px){.promotion{padding:38px 0 42px}.promotion-card{margin-inline:12px;padding:48px 24px;border-radius:12px}.promotion-content{width:auto;margin:0 8px}.promotion-art{display:none}h2{font-size:24px;line-height:1.2}p{margin-top:12px;font-size:16px;line-height:1.4}}
+}

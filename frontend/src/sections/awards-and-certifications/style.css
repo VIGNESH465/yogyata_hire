@@ -1,0 +1,51 @@
+@scope (.awards-and-certifications-root) {
+  :scope { line-height: normal; -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; font-feature-settings: normal; }
+  ol, ul { list-style: revert; margin: revert; padding: revert; }
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; font-size: revert; font-weight: revert; letter-spacing: revert; margin: revert; }
+  p, blockquote, figure, figcaption, dl, dd, pre { margin: revert; }
+  img, video { max-width: revert; height: revert; display: revert; }
+  svg { display: revert; vertical-align: revert; }
+
+  * { box-sizing: border-box }
+
+  :scope { margin: 0; min-height: 100% }
+
+  :scope { background: #162136 }
+
+  .awards { background: #162136; padding: 20px 0 112px }
+
+  .awards-row {
+  display: grid;
+  grid-auto-flow: column;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 4px 4px 24px;
+  overflow: auto clip
+}
+
+  .award {
+  display: grid;
+  place-items: start center;
+  width: 152px;
+  padding: 16px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px
+}
+
+  .award img { display: block; width: 120px; height: 120px; user-select: none }
+
+  .awards-mobile { display: none }
+
+  .awards-row::-webkit-scrollbar { height: 4px }
+
+  .awards-row::-webkit-scrollbar-track { background: #26344b; border-radius: 10px; margin-inline: 15vw }
+
+  .awards-row::-webkit-scrollbar-thumb { background: #62748f; border-radius: 10px }
+
+  @media (max-width: 767px) {
+  .awards { padding: 20px 20px 84px; }
+  .awards-row { display: none; }
+  .awards-mobile { display: block; width: 100%; height: auto; }
+}
+}
