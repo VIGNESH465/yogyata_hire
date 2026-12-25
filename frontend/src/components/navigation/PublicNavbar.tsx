@@ -1,117 +1,239 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Menu, X, ArrowRight, Sparkles } from 'lucide-react';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '../ui/BrandLogo';
+import { cn } from '../../utils/cn';
 
-const NAV_LINKS = [
-  { label: 'Home', href: '#home' },
-  { label: 'Features', href: '#features' },
-  { label: 'How It Works', href: '#how-it-works' },
-  { label: 'For Recruiters', href: '#solutions' },
-  { label: 'For Candidates', href: '#solutions' },
-];
+const SECTION_LINKS = [
+  { label: 'Platform', hash: 'platform' },
+  { label: 'Roles', hash: 'roles' },
+  { label: 'About', hash: 'about' },
+  { label: 'FAQ', hash: 'faq' },
+] as const;
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
 
 export function PublicNavbar() {
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeHash, setActiveHash] = useState('');
+
+  const isHome = location.pathname === '/';
+
+  /* Close the mobile menu whenever the route changes. */
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname, location.hash]);
+
+  /* Close the mobile menu with Escape. */
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
+  /* Highlight the section currently in view on the home page. */
+  useEffect(() => {
+    if (!isHome) {
+      setActiveHash('');
+      return;
+    }
+
+    const updateActiveSection = () => {
+      let current = '';
+      for (const link of SECTION_LINKS) {
+        const section = document.getElementById(link.hash);
+        if (section && section.getBoundingClientRect().top <= 128) {
+          current = link.hash;
+        }
+      }
+      setActiveHash(current);
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection);
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+    };
+  }, [isHome]);
+
+  const handleHomeClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    setMobileOpen(false);
+    if (!isHome) return;
+
+    /* Already on Home: return to the top instead of re-navigating. */
+    event.preventDefault();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, left: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
+    window.history.replaceState(window.history.state, '', '/');
+    setActiveHash('');
+  };
+
+  const handleSectionClick = (event: MouseEvent<HTMLAnchorElement>, hash: string) => {
+    setMobileOpen(false);
+    if (!isHome) return;
+
+    const section = document.getElementById(hash);
+    if (!section) return;
+
+    event.preventDefault();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
+    window.history.replaceState(window.history.state, '', `#${hash}`);
+    setActiveHash(hash);
+  };
 
   return (
-    <div className="sticky top-0 z-40">
-      {/* Announcement Banner — inspired by Wrike top bar */}
-      <div className="flex min-h-[40px] items-center justify-center gap-2.5 bg-brand-50 px-4 py-1.5 text-center text-xs font-medium text-brand-900 sm:text-sm">
-        <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden="true" />
-        <span>
-          Structured AI-assisted recruitment from job posting to employee onboarding.
-        </span>
-        <a
-          href="#lifecycle"
-          className="hidden items-center gap-1 border-b border-brand-600 font-semibold text-brand-700 hover:text-brand-900 sm:inline-flex"
+    <header className="sticky top-0 z-50 w-full border-b border-brand-100/80 bg-white/90 backdrop-blur-md">
+      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          aria-label="Yogyata home"
+          className={cn('shrink-0 rounded-xl', FOCUS_RING)}
+          onClick={handleHomeClick}
         >
-          Explore workflow
-          <ArrowRight className="h-3 w-3" />
-        </a>
-      </div>
+          <BrandLogo size="md" />
+        </Link>
 
-      {/* Main Sticky Header */}
-      <header className="border-b border-brand-100/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-8">
-            <Link to="/" aria-label="Yogyata home" className="shrink-0">
-              <BrandLogo size="md" />
-            </Link>
+        <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
+          <Link
+            to="/"
+            onClick={handleHomeClick}
+            aria-current={isHome && !activeHash ? 'page' : undefined}
+            className={cn(
+              'rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors',
+              FOCUS_RING,
+              isHome && !activeHash
+                ? 'bg-brand-50 text-brand-700'
+                : 'text-brand-900/70 hover:bg-brand-50 hover:text-brand-700',
+            )}
+          >
+            Home
+          </Link>
+          {SECTION_LINKS.map((link) => {
+            const active = isHome && activeHash === link.hash;
+            return (
+              <Link
+                key={link.hash}
+                to={`/#${link.hash}`}
+                onClick={(event) => handleSectionClick(event, link.hash)}
+                aria-current={active ? 'location' : undefined}
+                className={cn(
+                  'rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors',
+                  FOCUS_RING,
+                  active
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-brand-900/70 hover:bg-brand-50 hover:text-brand-700',
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
 
-            <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
-              {NAV_LINKS.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  className="rounded-lg px-3.5 py-2 text-sm font-semibold text-brand-900/80 transition-colors hover:bg-brand-50 hover:text-brand-700"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-
-          <div className="hidden items-center gap-2.5 sm:flex">
-            <Link
-              to="/login"
-              className="rounded-xl px-4 py-2 text-sm font-semibold text-brand-900 transition-colors hover:bg-brand-50 hover:text-brand-700"
-            >
-              Login
-            </Link>
-            <Link
-              to="/register/candidate"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 transition-all hover:bg-brand-700 hover:shadow-md"
-            >
-              Get Started
-            </Link>
-          </div>
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          <Link
+            to="/login"
+            className={cn(
+              'hidden rounded-xl px-4 py-2 text-sm font-semibold text-brand-900 transition-colors hover:bg-brand-50 hover:text-brand-700 sm:inline-flex',
+              FOCUS_RING,
+            )}
+          >
+            Sign in
+          </Link>
+          <Link
+            to="/register/candidate"
+            className={cn(
+              'hidden items-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 transition-all hover:bg-brand-700 hover:shadow-md sm:inline-flex',
+              FOCUS_RING,
+            )}
+          >
+            Get started
+          </Link>
 
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
+            onClick={() => setMobileOpen((open) => !open)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-brand-200 text-brand-900 hover:bg-brand-50 lg:hidden"
+            aria-controls="public-mobile-menu"
+            className={cn(
+              'grid h-10 w-10 place-items-center rounded-xl border border-brand-200 text-brand-900 transition-colors hover:bg-brand-50 lg:hidden',
+              FOCUS_RING,
+            )}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
+      </div>
 
-        {/* Mobile Menu */}
-        {mobileOpen && (
-          <div className="border-t border-brand-100 bg-white px-4 pb-5 pt-3 shadow-lg lg:hidden">
-            <nav className="flex flex-col gap-1">
-              {NAV_LINKS.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-brand-900 hover:bg-brand-50 hover:text-brand-700"
+      {mobileOpen && (
+        <div
+          id="public-mobile-menu"
+          className="border-t border-brand-100 bg-white px-4 pb-5 pt-3 shadow-lg lg:hidden"
+        >
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            <Link
+              to="/"
+              onClick={handleHomeClick}
+              aria-current={isHome && !activeHash ? 'page' : undefined}
+              className={cn(
+                'rounded-xl px-3.5 py-3 text-sm font-semibold transition-colors',
+                FOCUS_RING,
+                isHome && !activeHash
+                  ? 'bg-brand-50 text-brand-700'
+                  : 'text-brand-900 hover:bg-brand-50 hover:text-brand-700',
+              )}
+            >
+              Home
+            </Link>
+            {SECTION_LINKS.map((link) => {
+              const active = isHome && activeHash === link.hash;
+              return (
+                <Link
+                  key={link.hash}
+                  to={`/#${link.hash}`}
+                  onClick={(event) => handleSectionClick(event, link.hash)}
+                  aria-current={active ? 'location' : undefined}
+                  className={cn(
+                    'rounded-xl px-3.5 py-3 text-sm font-semibold transition-colors',
+                    FOCUS_RING,
+                    active
+                      ? 'bg-brand-50 text-brand-700'
+                      : 'text-brand-900 hover:bg-brand-50 hover:text-brand-700',
+                  )}
                 >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-            <div className="mt-4 flex flex-col gap-2.5 border-t border-brand-100 pt-4 sm:hidden">
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
-                className="btn-secondary w-full justify-center"
-              >
-                Login
-              </Link>
-              <Link
-                to="/register/candidate"
-                onClick={() => setMobileOpen(false)}
-                className="btn w-full justify-center"
-              >
-                Get Started
-              </Link>
-            </div>
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="mt-3 flex flex-col gap-2.5 border-t border-brand-100 pt-4">
+            <Link
+              to="/login"
+              onClick={() => setMobileOpen(false)}
+              className="btn-secondary w-full justify-center py-3"
+            >
+              Sign in
+            </Link>
+            <Link
+              to="/register/candidate"
+              onClick={() => setMobileOpen(false)}
+              className="btn w-full justify-center py-3"
+            >
+              Get started
+            </Link>
           </div>
-        )}
-      </header>
-    </div>
+        </div>
+      )}
+    </header>
   );
 }
