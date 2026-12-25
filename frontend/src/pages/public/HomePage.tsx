@@ -1,32 +1,20 @@
 import { PublicLayout } from '../../layouts/PublicLayout';
-import { HeroSection } from './sections/HeroSection';
-import { PlatformHighlightsSection } from './sections/PlatformHighlightsSection';
-import { AICapabilitiesSection } from './sections/AICapabilitiesSection';
-import { RecruitmentLifecycleSection } from './sections/RecruitmentLifecycleSection';
-import { SolutionsSection } from './sections/SolutionsSection';
-import { PracticalAssessmentBanner } from './sections/PracticalAssessmentBanner';
-import { WorkflowToolsSection } from './sections/WorkflowToolsSection';
-import { RecruitmentFeaturesSection } from './sections/RecruitmentFeaturesSection';
-import { SamplePerspectivesSection } from './sections/SamplePerspectivesSection';
-import { SignupCTASection } from './sections/SignupCTASection';
-import { TrustPrinciplesSection } from './sections/TrustPrinciplesSection';
-import { FooterSection } from './sections/FooterSection';
+import { LandingHero } from '../../components/public/LandingHero';
+import { PlatformShowcase } from '../../components/public/PlatformShowcase';
+import { RolesSection } from '../../components/public/RolesSection';
+import { AboutSection } from '../../components/public/AboutSection';
+import { FaqSection } from '../../components/public/FaqSection';
+import { CtaSection } from '../../components/public/CtaSection';
 
 export function HomePage() {
   return (
     <PublicLayout>
-      <HeroSection />
-      <PlatformHighlightsSection />
-      <AICapabilitiesSection />
-      <RecruitmentLifecycleSection />
-      <SolutionsSection />
-      <PracticalAssessmentBanner />
-      <WorkflowToolsSection />
-      <RecruitmentFeaturesSection />
-      <SamplePerspectivesSection />
-      <SignupCTASection />
-      <TrustPrinciplesSection />
-      <FooterSection />
+      <LandingHero />
+      <PlatformShowcase />
+      <RolesSection />
+      <AboutSection />
+      <FaqSection />
+      <CtaSection />
     </PublicLayout>
   );
 }

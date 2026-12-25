@@ -1,8 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import GrainPage from '../pages/GrainPage';
 import { HomePage } from '../pages/public/HomePage';
-import { AboutPage } from '../pages/public/AboutPage';
-import { FeaturesPage } from '../pages/public/FeaturesPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { CandidateRegisterPage } from '../pages/auth/CandidateRegisterPage';
 import { RecruiterRegisterPage } from '../pages/auth/RecruiterRegisterPage';
@@ -48,11 +45,11 @@ import { RecruiterNotificationsPage } from '../pages/recruiter/RecruiterNotifica
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Public Website — Blue & White Yogyata landing, About, Features */}
-      <Route path="/" element={<GrainPage />} />
-      <Route path="/about" element={<AboutPage />} />
-      <Route path="/features" element={<FeaturesPage />} />
-      <Route path="/yogyata" element={<HomePage />} />
+      {/* Single-page public website — legacy page URLs redirect to Home sections */}
+      <Route path="/" element={<HomePage />} />
+      <Route path="/about" element={<Navigate to="/#about" replace />} />
+      <Route path="/features" element={<Navigate to="/#platform" replace />} />
+      <Route path="/yogyata" element={<Navigate to="/" replace />} />
 
       {/* Authentication */}
       <Route path="/login" element={<LoginPage />} />
