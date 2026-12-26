@@ -10,6 +10,19 @@ export function formatDate(value: string): string {
   });
 }
 
+export function formatDateTime(value: string): string {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return formatDate(value);
+  return parsed.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 export function formatScore(score: number): string {
   return `${Math.round(score)}%`;
 }

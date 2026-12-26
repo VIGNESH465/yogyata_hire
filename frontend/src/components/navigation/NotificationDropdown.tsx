@@ -12,17 +12,28 @@ interface NotificationDropdownProps {
 export function NotificationDropdown({ role }: NotificationDropdownProps) {
   const { notifications, markNotificationRead, markAllNotificationsRead } = useAppData();
   const [open, setOpen] = useState(false);
+  const [readFilter, setReadFilter] = useState<'all' | 'unread' | 'read'>('all');
   const ref = useRef<HTMLDivElement | null>(null);
 
   const items = notifications.filter((n) => n.role === role);
   const unreadCount = items.filter((n) => !n.read).length;
+  const shownItems = items.filter((n) =>
+    readFilter === 'all' ? true : readFilter === 'unread' ? !n.read : n.read,
+  );
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   return (
@@ -67,13 +78,42 @@ export function NotificationDropdown({ role }: NotificationDropdownProps) {
             )}
           </div>
 
+          <div className="flex items-center gap-1 border-b border-brand-100 bg-brand-50/40 px-3 py-2">
+            {(
+              [
+                { id: 'all', label: `All (${items.length})` },
+                { id: 'unread', label: `Unread (${unreadCount})` },
+                { id: 'read', label: `Read (${items.length - unreadCount})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setReadFilter(tab.id)}
+                aria-pressed={readFilter === tab.id}
+                className={cn(
+                  'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors',
+                  readFilter === tab.id
+                    ? 'bg-white text-brand-700 shadow-sm'
+                    : 'text-brand-900/55 hover:text-brand-900',
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
           <div className="yg-scroll-thin max-h-80 overflow-y-auto divide-y divide-brand-100/70">
-            {items.length === 0 ? (
+            {shownItems.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-brand-900/55">
-                No notifications right now.
+                {readFilter === 'unread'
+                  ? 'No unread notifications. You are all caught up.'
+                  : readFilter === 'read'
+                    ? 'No read notifications yet.'
+                    : 'No notifications right now.'}
               </p>
             ) : (
-              items.slice(0, 5).map((item) => (
+              shownItems.slice(0, 5).map((item) => (
                 <Link
                   key={item.id}
                   to={item.to}
@@ -88,7 +128,14 @@ export function NotificationDropdown({ role }: NotificationDropdownProps) {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-semibold text-brand-900">{item.title}</p>
-                    {!item.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-600" />}
+                    <span
+                      className={cn(
+                        'mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide',
+                        item.read ? 'bg-slate-100 text-slate-600' : 'bg-brand-600 text-white',
+                      )}
+                    >
+                      {item.read ? 'Read' : 'Unread'}
+                    </span>
                   </div>
                   <p className="mt-0.5 text-xs leading-relaxed text-brand-900/65">
                     {item.description}

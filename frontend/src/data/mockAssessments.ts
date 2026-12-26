@@ -130,6 +130,13 @@ export const MOCK_EVALUATIONS: EvaluationReport[] = [
     ],
     technicalFeedback:
       'Consider separating storage synchronization from list rendering so state updates remain easier to test and reuse.',
+    testResults: [
+      { id: 'test-1-1', name: 'Production build', category: 'Build', status: 'Passed', details: 'Vite production bundle completed with no blocking errors.' },
+      { id: 'test-1-2', name: 'TypeScript type check', category: 'Static analysis', status: 'Passed', details: 'No type errors reported across application files.' },
+      { id: 'test-1-3', name: 'Task CRUD flow checks', category: 'Functional tests', status: 'Passed', details: 'Add, complete, filter, and delete flows passed in the simulated browser run.' },
+      { id: 'test-1-4', name: 'Edge-case unit tests', category: 'Functional tests', status: 'Failed', details: 'One duplicate-task validation case failed when the title differed only by trailing spaces.' },
+      { id: 'test-1-5', name: 'Accessibility audit', category: 'Quality', status: 'Warning', details: 'Filter controls have labels, but keyboard shortcuts are not documented in the README.' },
+    ],
     recruiterFeedback: 'Strong submission aligned with frontend role needs. Recommended to advance to final interview.',
     evaluatedAt: '2026-12-21',
   },
@@ -161,6 +168,13 @@ export const MOCK_EVALUATIONS: EvaluationReport[] = [
     ],
     technicalFeedback:
       'Service architecture is well-prepared for production expansion. Consider adding cursor pagination for large shipment logs.',
+    testResults: [
+      { id: 'test-2-1', name: 'Application import check', category: 'Build', status: 'Passed', details: 'FastAPI application and router modules imported successfully.' },
+      { id: 'test-2-2', name: 'Pytest unit suite', category: 'Automated tests', status: 'Passed', details: '18 unit tests passed covering status transition validation and repository helpers.' },
+      { id: 'test-2-3', name: 'API integration suite', category: 'Automated tests', status: 'Passed', details: '12 endpoint tests passed for create, read, update, and filtered listing.' },
+      { id: 'test-2-4', name: 'Schema migration check', category: 'Database', status: 'Passed', details: 'Indexes and foreign-key constraints created cleanly on a fresh database.' },
+      { id: 'test-2-5', name: 'Large dataset pagination', category: 'Performance', status: 'Skipped', details: 'No cursor-based pagination implementation is present in this submission.' },
+    ],
     recruiterFeedback: 'Top-tier backend submission. Approved for selection and offer stage.',
     evaluatedAt: '2026-12-20',
   },

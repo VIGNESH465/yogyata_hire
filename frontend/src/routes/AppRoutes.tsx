@@ -35,7 +35,6 @@ import { AIResumeScreeningPage } from '../pages/recruiter/AIResumeScreeningPage'
 import { CandidateComparisonPage } from '../pages/recruiter/CandidateComparisonPage';
 import { AssessmentManagementPage } from '../pages/recruiter/AssessmentManagementPage';
 import { ProjectEvaluationPage } from '../pages/recruiter/ProjectEvaluationPage';
-import { AIInterviewPage } from '../pages/recruiter/AIInterviewPage';
 import { HiringDecisionsPage } from '../pages/recruiter/HiringDecisionsPage';
 import { OfferManagementPage } from '../pages/recruiter/OfferManagementPage';
 import { OnboardingManagementPage } from '../pages/recruiter/OnboardingManagementPage';
@@ -102,6 +101,7 @@ export function AppRoutes() {
                 <Route path="dashboard" element={<RecruiterDashboardPage />} />
                 <Route path="jobs" element={<JobManagementPage />} />
                 <Route path="jobs/create" element={<CreateJobPage />} />
+                <Route path="jobs/:id/edit" element={<CreateJobPage />} />
                 <Route path="applicants" element={<ApplicantManagementPage />} />
                 <Route path="applications" element={<Navigate to="/recruiter/applicants" replace />} />
                 <Route path="candidates/:id" element={<CandidateDetailsPage />} />
@@ -111,7 +111,8 @@ export function AppRoutes() {
                 <Route path="project-evaluation" element={<ProjectEvaluationPage />} />
                 <Route path="submissions" element={<Navigate to="/recruiter/project-evaluation" replace />} />
                 <Route path="evaluations" element={<Navigate to="/recruiter/project-evaluation" replace />} />
-                <Route path="interviews" element={<AIInterviewPage />} />
+                {/* AI Interview has been removed from the recruiter workspace for now. */}
+                <Route path="interviews" element={<Navigate to="/recruiter/dashboard" replace />} />
                 <Route path="decisions" element={<HiringDecisionsPage />} />
                 <Route path="selection" element={<Navigate to="/recruiter/decisions" replace />} />
                 <Route path="offers" element={<OfferManagementPage />} />
