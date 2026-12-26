@@ -13,16 +13,33 @@ interface DataTableProps<T> {
   columns: Column<T>[];
   rowKey: (row: T) => string;
   emptyState?: ReactNode;
+  /** Optional stacked card renderer for small screens. */
+  renderMobileCard?: (row: T) => ReactNode;
 }
 
-export function DataTable<T>({ data, columns, rowKey, emptyState }: DataTableProps<T>) {
+export function DataTable<T>({
+  data,
+  columns,
+  rowKey,
+  emptyState,
+  renderMobileCard,
+}: DataTableProps<T>) {
   if (!data.length) {
     return <>{emptyState ?? null}</>;
   }
 
   return (
     <div className="yg-card overflow-hidden">
-      <div className="yg-scroll-thin overflow-x-auto">
+      {renderMobileCard && (
+        <div className="space-y-3 p-3 md:hidden">
+          {data.map((row) => (
+            <div key={rowKey(row)} className="rounded-xl border border-brand-100 bg-white p-4">
+              {renderMobileCard(row)}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className={cn('yg-scroll-thin overflow-x-auto', renderMobileCard && 'hidden md:block')}>
         <table className="w-full min-w-[680px] text-left text-sm">
           <thead>
             <tr className="border-b border-brand-100 bg-brand-50/70">

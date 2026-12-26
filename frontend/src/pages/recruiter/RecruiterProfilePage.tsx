@@ -3,6 +3,7 @@ import { Save, Building2, Upload } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 import { PageHeader } from '../../components/common/PageHeader';
+import { SecuritySettings } from '../../components/settings/SecuritySettings';
 
 export function RecruiterProfilePage() {
   const { recruiterProfile, updateRecruiterProfile } = useAppData();
@@ -33,7 +34,8 @@ export function RecruiterProfilePage() {
   };
 
   return (
-    <form onSubmit={handleSave} className="max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
+      <form onSubmit={handleSave} className="space-y-6">
       <PageHeader
         title="Recruiter Profile & Settings"
         subtitle="Manage your company logo, hiring lead details, organization profile, and alert preferences."
@@ -132,6 +134,9 @@ export function RecruiterProfilePage() {
           />
         </label>
       </section>
-    </form>
+      </form>
+
+      <SecuritySettings />
+    </div>
   );
 }

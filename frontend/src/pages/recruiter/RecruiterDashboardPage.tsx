@@ -6,13 +6,17 @@ import {
   ClipboardList,
   PlusCircle,
   ArrowRight,
-  Mic,
   Award,
+  Gift,
+  CalendarClock,
+  FileText,
 } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext';
 import { StatCard } from '../../components/common/StatCard';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatDateTime } from '../../utils/format';
+import { getDeadlineInfo } from '../../utils/dates';
+import { getEffectiveOfferStatus } from '../../utils/offers';
 
 const WEEKLY_APPLICANTS = [
   { week: 'W1', applicants: 12, screened: 9 },
@@ -23,24 +27,87 @@ const WEEKLY_APPLICANTS = [
   { week: 'W6', applicants: 29, screened: 25 },
 ];
 
-export function RecruiterDashboardPage() {
-  const { jobs, applications, submissions, interviews, decisions, recruiterProfile } = useAppData();
+interface DeadlineItem {
+  id: string;
+  type: 'Job deadline' | 'Assessment';
+  title: string;
+  context: string;
+  date: string;
+  days: number;
+  label: string;
+  shortLabel: string;
+  to: string;
+}
 
-  const totalJobs = jobs.length;
-  const publishedJobs = jobs.filter((j) => j.status === 'Published').length;
+export function RecruiterDashboardPage() {
+  const { jobs, applications, assessments, submissions, decisions, offers, recruiterProfile } =
+    useAppData();
+
+  const activeJobs = jobs.filter((j) => !j.archivedAt);
+  const totalJobs = activeJobs.length;
+  const publishedJobs = activeJobs.filter((j) => j.status === 'Published').length;
   const totalApplicants = applications.length;
   const shortlisted = applications.filter((a) =>
     ['Shortlisted', 'Assessment Pending', 'Assessment Completed', 'Interview', 'Selected'].includes(a.stage),
   ).length;
   const pendingEval = submissions.filter((s) => s.status === 'Waiting for evaluation').length;
-  const scheduledInterviews = interviews.filter((i) => i.status === 'Scheduled' || i.status === 'In Progress').length;
+  const pendingOffers = offers.filter((o) => getEffectiveOfferStatus(o) === 'Pending').length;
   const selectedCandidates = applications.filter((a) => a.stage === 'Selected').length;
+
+  const jobTitleById = new Map(jobs.map((j) => [j.id, j.title]));
+
+  const recentApplications = [...applications]
+    .sort((a, b) => new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime())
+    .slice(0, 5);
+
+  const deadlines: DeadlineItem[] = [
+    ...activeJobs
+      .filter((job) => job.status === 'Published')
+      .map((job) => {
+        const info = getDeadlineInfo(job.deadline);
+        return {
+          id: `job-${job.id}`,
+          type: 'Job deadline' as const,
+          title: job.title,
+          context: `${job.applicantCount ?? 0} applicants`,
+          date: job.deadline,
+          days: info.days ?? 0,
+          label: info.label,
+          shortLabel: info.shortLabel,
+          to: '/recruiter/jobs',
+        };
+      }),
+    ...assessments
+      .filter((assessment) => assessment.status === 'Active')
+      .map((assessment) => {
+        const info = getDeadlineInfo(assessment.dueDate);
+        return {
+          id: `asm-${assessment.id}`,
+          type: 'Assessment' as const,
+          title: assessment.title,
+          context: `${assessment.assignedCandidateIds.length} assigned`,
+          date: assessment.dueDate,
+          days: info.days ?? 0,
+          label: info.label,
+          shortLabel: info.shortLabel,
+          to: '/recruiter/assessments',
+        };
+      }),
+  ]
+    .filter((item) => item.days >= 0)
+    .sort((a, b) => a.days - b.days)
+    .slice(0, 6);
 
   const pipelineData = [
     { stage: 'Applied', count: applications.filter((a) => a.stage === 'Applied').length },
     { stage: 'Screening', count: applications.filter((a) => a.stage === 'AI Screening').length },
     { stage: 'Shortlisted', count: applications.filter((a) => a.stage === 'Shortlisted').length },
-    { stage: 'Assessment', count: applications.filter((a) => a.stage === 'Assessment Pending' || a.stage === 'Assessment Completed').length },
+    {
+      stage: 'Assessment',
+      count: applications.filter(
+        (a) => a.stage === 'Assessment Pending' || a.stage === 'Assessment Completed',
+      ).length,
+    },
     { stage: 'Interview', count: applications.filter((a) => a.stage === 'Interview').length },
     { stage: 'Selected', count: applications.filter((a) => a.stage === 'Selected').length },
   ];
@@ -83,7 +150,8 @@ export function RecruiterDashboardPage() {
             Good to see you, {recruiterProfile.name.split(' ')[0]}
           </h2>
           <p className="mt-2 max-w-xl text-sm text-brand-100/85">
-            Monitor open roles, review AI-assisted screening summaries, evaluate practical project submissions, and move top talent to offer.
+            Monitor open roles, review AI-assisted screening summaries, evaluate practical project
+            submissions, and move top talent to offer.
           </p>
         </div>
         <Link
@@ -95,7 +163,7 @@ export function RecruiterDashboardPage() {
         </Link>
       </section>
 
-      {/* Stats — all 6 required KPIs */}
+      {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard
           label="Total Jobs"
@@ -130,11 +198,11 @@ export function RecruiterDashboardPage() {
           tone="amber"
         />
         <StatCard
-          label="Interviews"
-          value={scheduledInterviews}
-          hint="Scheduled"
-          icon={Mic}
-          to="/recruiter/interviews"
+          label="Pending Offers"
+          value={pendingOffers}
+          hint="Awaiting response"
+          icon={Gift}
+          to="/recruiter/offers"
           tone="indigo"
         />
         <StatCard
@@ -145,6 +213,96 @@ export function RecruiterDashboardPage() {
           to="/recruiter/decisions"
           tone="emerald"
         />
+      </div>
+
+      {/* Recent applications & upcoming deadlines */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="yg-card flex flex-col p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-bold text-brand-900">Recent applications</h3>
+              <p className="text-xs text-brand-900/55">The five newest candidates in your pipeline</p>
+            </div>
+            <Link to="/recruiter/applicants" className="link shrink-0 text-xs">
+              View all
+            </Link>
+          </div>
+          {recentApplications.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-brand-200 p-4 text-sm text-brand-900/60">
+              No applications yet. New applications will appear here as candidates apply.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {recentApplications.map((app) => (
+                <li
+                  key={app.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 p-3.5"
+                >
+                  <div className="min-w-0">
+                    <Link
+                      to={`/recruiter/candidates/${app.id}`}
+                      className="text-sm font-bold text-brand-900 hover:text-brand-600 hover:underline"
+                    >
+                      {app.candidateName}
+                    </Link>
+                    <p className="truncate text-xs text-brand-900/60">
+                      {jobTitleById.get(app.jobId) ?? 'Unknown role'} · Applied {formatDate(app.appliedAt)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <StatusBadge status={app.stage} />
+                    <Link
+                      to={`/recruiter/candidates/${app.id}`}
+                      className="text-xs font-semibold text-brand-600 hover:underline"
+                    >
+                      Profile
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="yg-card flex flex-col p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-bold text-brand-900">Upcoming deadlines</h3>
+              <p className="text-xs text-brand-900/55">Job closing dates and assessment due dates</p>
+            </div>
+            <CalendarClock className="h-5 w-5 shrink-0 text-brand-500" aria-hidden="true" />
+          </div>
+          {deadlines.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-brand-200 p-4 text-sm text-brand-900/60">
+              Nothing due right now. Published job deadlines and active assessment due dates will show here.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {deadlines.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 p-3.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge status={item.type} />
+                      <Link
+                        to={item.to}
+                        className="truncate text-sm font-bold text-brand-900 hover:text-brand-600 hover:underline"
+                      >
+                        {item.title}
+                      </Link>
+                    </div>
+                    <p className="mt-1 text-xs text-brand-900/60">
+                      {item.context} · {formatDate(item.date)}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs font-semibold text-brand-700">{item.label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       {/* Hiring Analytics Charts */}
@@ -239,18 +397,29 @@ export function RecruiterDashboardPage() {
               Manage decisions
             </Link>
           </div>
-          <div className="space-y-3">
-            {decisions.slice(0, 4).map((d) => (
-              <div key={d.id} className="flex items-start justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/40 p-3.5">
-                <div>
-                  <p className="text-sm font-bold text-brand-900">{d.candidateName}</p>
-                  <p className="text-xs text-brand-900/60">{d.jobTitle} · {d.decidedAt}</p>
-                  <p className="mt-1 text-xs text-brand-900/75">{d.reason}</p>
-                </div>
-                <StatusBadge status={d.outcome} />
-              </div>
-            ))}
-          </div>
+          {decisions.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-brand-200 p-4 text-sm text-brand-900/60">
+              No decisions recorded yet.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {[...decisions]
+                .sort((a, b) => new Date(b.decidedAt).getTime() - new Date(a.decidedAt).getTime())
+                .slice(0, 4)
+                .map((d) => (
+                  <div key={d.id} className="flex items-start justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/40 p-3.5">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-brand-900">{d.candidateName}</p>
+                      <p className="text-xs text-brand-900/60">
+                        {d.jobTitle} · {formatDateTime(d.decidedAt)}
+                      </p>
+                      <p className="mt-1 text-xs text-brand-900/75">{d.reason}</p>
+                    </div>
+                    <StatusBadge status={d.outcome} />
+                  </div>
+                ))}
+            </div>
+          )}
         </section>
 
         <section className="yg-card p-6">
@@ -260,23 +429,33 @@ export function RecruiterDashboardPage() {
               Manage jobs
             </Link>
           </div>
-          <div className="space-y-3">
-            {jobs.slice(0, 4).map((job) => (
-              <div key={job.id} className="flex items-center justify-between gap-3 rounded-xl border border-brand-100 p-3.5">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-brand-900">{job.title}</p>
-                  <p className="text-xs text-brand-900/60">
-                    {job.location} · Due {formatDate(job.deadline)}
-                  </p>
+          {activeJobs.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-brand-200 p-4 text-sm text-brand-900/60">
+              No active job openings. Create a job to start receiving applications.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {activeJobs.slice(0, 4).map((job) => (
+                <div key={job.id} className="flex items-center justify-between gap-3 rounded-xl border border-brand-100 p-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-brand-900">{job.title}</p>
+                    <p className="text-xs text-brand-900/60">
+                      {job.location} · Due {formatDate(job.deadline)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="text-xs font-semibold text-brand-700">{job.applicantCount ?? 0} apps</span>
+                    <StatusBadge status={job.status} />
+                  </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2.5">
-                  <span className="text-xs font-semibold text-brand-700">{job.applicantCount ?? 0} apps</span>
-                  <StatusBadge status={job.status} />
-                </div>
-              </div>
-            ))}
-          </div>
-          <Link to="/recruiter/applicants" className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline">
+              ))}
+            </div>
+          )}
+          <Link
+            to="/recruiter/applicants"
+            className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline"
+          >
+            <FileText className="h-3.5 w-3.5" />
             Review all applicants
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>

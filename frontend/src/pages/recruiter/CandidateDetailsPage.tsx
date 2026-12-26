@@ -8,6 +8,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { EmptyState } from '../../components/common/EmptyState';
 import { formatDate } from '../../utils/format';
+import { compareSkills, getScreeningExplanation } from '../../utils/screening';
 
 export function CandidateDetailsPage() {
   const { id } = useParams();
@@ -130,9 +131,50 @@ export function CandidateDetailsPage() {
             <p className="mt-1 text-xs text-brand-900/55">Decision support only</p>
             <div className="mt-4 space-y-3">
               <ProgressBar label="Overall match" value={app.screeningScore} showValue tone={app.screeningScore >= 85 ? 'emerald' : 'brand'} />
-              {app.screeningBreakdown.map((item) => (
-                <ProgressBar key={item.criterion} label={item.criterion} value={item.score} showValue />
-              ))}
+              {(() => {
+                const explanation = getScreeningExplanation(app.screeningBreakdown);
+                return explanation.items.length ? (
+                  <div className="space-y-2.5 rounded-xl border border-brand-100 bg-brand-50/40 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-brand-900/55">
+                      Why this score
+                    </p>
+                    {explanation.items.map((item) => (
+                      <div key={item.criterion}>
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <span className="font-semibold text-brand-900">{item.criterion}</span>
+                          <span className="shrink-0 text-brand-900/60">
+                            {item.points} pts · {item.weight}% weight
+                          </span>
+                        </div>
+                        <ProgressBar value={item.score} showValue />
+                        {item.note && <p className="mt-0.5 text-[11px] text-brand-900/55">{item.note}</p>}
+                      </div>
+                    ))}
+                    <p className="border-t border-brand-100 pt-2 text-[11px] text-brand-900/55">
+                      Contribution total: {explanation.items.reduce((sum, i) => sum + i.points, 0)} / 100 (demo heuristic)
+                    </p>
+                  </div>
+                ) : null;
+              })()}
+              {job && app.skills.length > 0 && (() => {
+                const skills = compareSkills(job.skills, app.skills);
+                return (
+                  <div className="space-y-2 text-xs">
+                    <div>
+                      <p className="font-semibold text-emerald-700">Matched skills</p>
+                      <p className="mt-1 text-brand-900/70">
+                        {skills.matched.length ? skills.matched.join(', ') : 'None matched yet'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-rose-700">Missing skills</p>
+                      <p className="mt-1 text-brand-900/70">
+                        {skills.missing.length ? skills.missing.join(', ') : 'No missing skills'}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </section>
 

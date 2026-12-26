@@ -1,13 +1,16 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { DashboardSidebar } from '../components/navigation/DashboardSidebar';
 import { DashboardHeader } from '../components/navigation/DashboardHeader';
 import { UserRole } from '../types';
 
+const SIDEBAR_COLLAPSED_KEY = 'yogyata_sidebar_collapsed';
+
 const ROUTE_TITLES: Record<string, string> = {
   dashboard: 'Dashboard',
   jobs: 'Jobs',
   create: 'Create Job',
+  edit: 'Edit Job',
   applications: 'My Applications',
   applicants: 'Applicant Management',
   candidates: 'Candidate Details',
@@ -28,6 +31,8 @@ const ROUTE_TITLES: Record<string, string> = {
 
 function resolveTitle(pathname: string): string {
   const parts = pathname.split('/').filter(Boolean);
+  if (parts[1] === 'jobs' && parts[3] === 'edit') return 'Edit Job';
+  if (parts[1] === 'jobs' && parts[2] === 'create') return 'Create Job';
   for (let i = parts.length - 1; i >= 1; i -= 1) {
     const key = parts[i];
     if (ROUTE_TITLES[key]) return ROUTE_TITLES[key];
@@ -42,8 +47,23 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ role, children }: DashboardLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const { pathname } = useLocation();
   const title = resolveTitle(pathname);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
+    } catch {
+      // Ignore storage errors — collapse preference simply won't persist.
+    }
+  }, [collapsed]);
 
   return (
     <div className="min-h-screen bg-surface-muted lg:flex">
@@ -51,6 +71,8 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
         role={role}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
+        collapsed={collapsed}
+        onToggleCollapse={() => setCollapsed((prev) => !prev)}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <DashboardHeader

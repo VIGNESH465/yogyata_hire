@@ -31,6 +31,8 @@ export interface Job {
   status: JobStatus;
   createdAt: string;
   applicantCount?: number;
+  /** Set when a recruiter archives the posting. Archived jobs are hidden from active and candidate views. */
+  archivedAt?: string | null;
 }
 
 export type ApplicationStage =
@@ -54,8 +56,18 @@ export const APPLICATION_STAGES: ApplicationStage[] = [
   'Selected',
 ];
 
+export interface ApplicationStageEvent {
+  stage: ApplicationStage;
+  /** ISO timestamp of when the stage was reached. */
+  at: string;
+  note?: string;
+  by?: 'Candidate' | 'Recruiter' | 'System';
+}
+
 export interface ScreeningCriterion {
   criterion: string;
+  /** Percentage weight used to calculate the overall match score. */
+  weight: number;
   score: number;
   note: string;
 }
@@ -82,6 +94,8 @@ export interface Application {
   gaps: string[];
   screeningBreakdown: ScreeningCriterion[];
   recruiterNote: string;
+  /** Chronological record of stage changes shown in the candidate timeline. */
+  stageHistory?: ApplicationStageEvent[];
 }
 
 export interface Assessment {
@@ -116,6 +130,16 @@ export interface EvaluationScore {
   note: string;
 }
 
+export type TestResultStatus = 'Passed' | 'Failed' | 'Warning' | 'Skipped';
+
+export interface TestResult {
+  id: string;
+  name: string;
+  category: string;
+  status: TestResultStatus;
+  details: string;
+}
+
 export interface EvaluationReport {
   id: string;
   submissionId: string;
@@ -130,6 +154,7 @@ export interface EvaluationReport {
   strengths: string[];
   improvements: string[];
   technicalFeedback: string;
+  testResults: TestResult[];
   recruiterFeedback: string;
   evaluatedAt: string;
 }
@@ -173,10 +198,20 @@ export interface HiringDecision {
   outcome: DecisionOutcome;
   reason: string;
   decidedBy: string;
+  /** ISO timestamp so the history can be sorted reliably. */
   decidedAt: string;
+  /** Application stage before this decision was recorded. */
+  previousStage: ApplicationStage;
 }
 
-export type OfferStatus = 'Pending' | 'Accepted' | 'Declined' | 'Withdrawn';
+export type OfferStatus = 'Pending' | 'Accepted' | 'Declined' | 'Withdrawn' | 'Expired';
+
+export interface OfferStatusEvent {
+  status: OfferStatus;
+  at: string;
+  by: 'Recruiter' | 'Candidate' | 'System';
+  note?: string;
+}
 
 export interface Offer {
   id: string;
@@ -189,12 +224,21 @@ export interface Offer {
   joiningDate: string;
   expiresAt: string;
   sentAt: string;
+  respondedAt?: string | null;
   workMode: string;
   status: OfferStatus;
   notes: string;
+  statusHistory: OfferStatusEvent[];
 }
 
 export type DocStatus = 'Pending' | 'Uploaded' | 'Verified' | 'Needs re-upload';
+
+export interface OnboardingReviewEvent {
+  action: 'Uploaded' | 'Verified' | 'Rejected' | 'Resubmitted';
+  at: string;
+  by: string;
+  note?: string;
+}
 
 export interface OnboardingTask {
   id: string;
@@ -202,8 +246,14 @@ export interface OnboardingTask {
   category: 'Document' | 'Checklist';
   required: boolean;
   fileName?: string;
+  /** Key of the uploaded blob stored in the browser-local document store. */
+  fileId?: string;
+  fileType?: string;
+  fileSizeKb?: number;
   status: DocStatus;
   updatedAt?: string;
+  rejectionReason?: string;
+  reviewHistory?: OnboardingReviewEvent[];
 }
 
 export interface OnboardingRecord {
@@ -242,6 +292,11 @@ export interface CandidateProfile {
   achievements: string;
   portfolioUrl: string;
   resumeName: string;
+  /** Key of the active resume blob in the browser-local document store (if uploaded). */
+  resumeFileId?: string;
+  resumeFileType?: string;
+  resumeSizeKb?: number;
+  resumeUpdatedAt?: string;
   bio: string;
   emailAlerts: boolean;
   assessmentReminders: boolean;
@@ -258,4 +313,6 @@ export interface RecruiterProfile {
   bio: string;
   notifyApplications: boolean;
   notifySubmissions: boolean;
+  lastPasswordChangedAt?: string;
+  securityAlerts?: boolean;
 }

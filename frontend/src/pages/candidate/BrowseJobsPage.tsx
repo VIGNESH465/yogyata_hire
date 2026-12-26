@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Briefcase, Calendar, Bookmark, BookmarkCheck } from 'lucide-react';
+import {
+  MapPin,
+  Briefcase,
+  Bookmark,
+  BookmarkCheck,
+  SlidersHorizontal,
+  CheckCircle2,
+  Clock,
+} from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -10,8 +18,10 @@ import { FilterSelect } from '../../components/common/FilterSelect';
 import { Pagination } from '../../components/common/Pagination';
 import { EmptyState } from '../../components/common/EmptyState';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { DeadlineBadge } from '../../components/common/DeadlineBadge';
 import { Tabs } from '../../components/common/Tabs';
-import { formatDate } from '../../utils/format';
+import { compareSkills } from '../../utils/screening';
+import { cn } from '../../utils/cn';
 
 export function BrowseJobsPage() {
   const { jobs, applications, savedJobIds, toggleSaveJob, candidateProfile } = useAppData();
@@ -23,9 +33,13 @@ export function BrowseJobsPage() {
   const [experience, setExperience] = useState('');
   const [skill, setSkill] = useState('');
   const [page, setPage] = useState(1);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const activeFilterCount =
+    [type, location, experience, skill].filter(Boolean).length + (query.trim() ? 1 : 0);
 
   const debounced = useDebounce(query, 180).trim().toLowerCase();
-  const published = jobs.filter((j) => j.status === 'Published');
+  const published = jobs.filter((j) => j.status === 'Published' && !j.archivedAt);
   const source = tab === 'saved' ? published.filter((j) => savedJobIds.includes(j.id)) : published;
 
   const types = [...new Set(published.map((j) => j.type))];
@@ -79,7 +93,31 @@ export function BrowseJobsPage() {
         />
       </div>
 
-      <div className="yg-card mb-6 p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-brand-900/60">
+          Showing <strong className="text-brand-900">{filtered.length}</strong>{' '}
+          {filtered.length === 1 ? 'role' : 'roles'}
+          {activeFilterCount > 0
+            ? ` · ${activeFilterCount} active filter${activeFilterCount === 1 ? '' : 's'}`
+            : ''}
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+          className="btn-secondary px-3.5 py-2 text-xs lg:hidden"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          {showFilters ? 'Hide filters' : 'Show filters'}
+          {activeFilterCount > 0 && (
+            <span className="rounded-full bg-brand-600 px-1.5 text-[10px] font-bold text-white">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      <div className={cn('yg-card mb-6 p-4', !showFilters && 'hidden lg:block')}>
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <SearchBar
@@ -173,6 +211,8 @@ export function BrowseJobsPage() {
                 (a.candidateEmail === candidateProfile.email || a.id === 'app-201'),
             );
             const saved = savedJobIds.includes(job.id);
+            const { matched, missing } = compareSkills(job.skills, candidateProfile.skills);
+            const matchedSet = new Set(matched.map((s) => s.toLowerCase()));
             return (
               <article key={job.id} className="yg-card-hover flex flex-col justify-between p-6">
                 <div>
@@ -212,28 +252,57 @@ export function BrowseJobsPage() {
 
                   <p className="mt-3 line-clamp-2 text-sm text-brand-900/70">{job.description}</p>
 
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {job.skills.map((sk) => (
-                      <span
-                        key={sk}
-                        className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800"
-                      >
-                        {sk}
-                      </span>
-                    ))}
+                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-brand-900/70">
+                      Required skills:
+                    </span>
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                        missing.length === 0
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : matched.length > 0
+                            ? 'bg-brand-50 text-brand-700'
+                            : 'bg-amber-50 text-amber-800',
+                      )}
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      You match {matched.length} of {job.skills.length}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-brand-900/55">
+                      <Clock className="h-3.5 w-3.5" />
+                      {job.experience}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {job.skills.map((sk) => {
+                      const hasSkill = matchedSet.has(sk.toLowerCase());
+                      return (
+                        <span
+                          key={sk}
+                          className={cn(
+                            'rounded-full px-2.5 py-1 text-xs font-medium',
+                            hasSkill
+                              ? 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200'
+                              : 'bg-brand-50 text-brand-800/80',
+                          )}
+                          title={hasSkill ? 'Skill on your profile' : 'Add this skill to your profile if you have it'}
+                        >
+                          {sk}
+                        </span>
+                      );
+                    })}
                   </div>
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-brand-100 pt-4">
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-900/60">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-brand-900/60">
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5" />
                       {job.location} ({job.workMode})
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5" />
-                      Due {formatDate(job.deadline)}
-                    </span>
+                    <DeadlineBadge date={job.deadline} prefix="Apply by" />
                   </div>
                   <Link to={`/candidate/jobs/${job.id}`} className="btn px-4 py-2 text-xs">
                     View details
