@@ -1,6 +1,5 @@
-"""Password hashing and JWT helper utilities prepared for future auth modules.
+"""Password hashing and JWT helper utilities for Yogyata authentication.
 
-Note: No authentication endpoints are implemented in Phase 1.
 ``bcrypt`` is used directly instead of ``passlib`` because ``passlib`` is
 unmaintained and breaks under Python 3.13 and ``bcrypt>=4.1``.
 """

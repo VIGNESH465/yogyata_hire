@@ -31,3 +31,8 @@ Thumbs.db
 # IDE settings
 .vscode/
 .idea/
+
+# Frontend
+node_modules/
+dist/
+build/

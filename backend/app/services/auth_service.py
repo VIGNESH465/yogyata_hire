@@ -10,7 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -34,6 +34,11 @@ from app.services.exceptions import (
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+# Random per-process dummy bcrypt hash used when an unknown email attempts login,
+# keeping bcrypt work comparable to a wrong-password check on an existing account.
+_DUMMY_PASSWORD_HASH: str = hash_password(uuid4().hex)
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -140,11 +145,16 @@ def _issue_token_pair(
     return access_token, refresh_token, refresh_jti
 
 
-def register_user(db: Session, payload: RegisterRequest) -> User:
+def register_user(
+    db: Session,
+    payload: RegisterRequest,
+    settings: Settings | None = None,
+) -> User:
     """Register a new candidate or recruiter account.
 
     Public admin registration is strictly forbidden.
     """
+    _ = settings or get_settings()
     if payload.role not in (UserRole.CANDIDATE, UserRole.RECRUITER):
         raise AuthorizationError("Public registration is allowed only for candidate and recruiter roles.")
 
@@ -173,10 +183,11 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
             )
         )
     else:
+        company_name = payload.company_name or ""
         db.add(
             RecruiterProfile(
                 user_id=user.id,
-                company_name=payload.company_name or "",
+                company_name=company_name,
                 job_title=payload.job_title,
                 phone=payload.phone,
                 approval_status=RecruiterApprovalStatus.PENDING,
@@ -202,7 +213,10 @@ def authenticate_user(
 ) -> TokenResponse:
     """Authenticate a user by email/password and issue a fresh token pair."""
     user = get_user_by_email(db, email)
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None:
+        verify_password(password, _DUMMY_PASSWORD_HASH)
+        raise AuthenticationError("Invalid email or password.")
+    if not verify_password(password, user.password_hash):
         raise AuthenticationError("Invalid email or password.")
 
     assert_user_can_authenticate(user)
