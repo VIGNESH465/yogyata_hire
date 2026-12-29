@@ -46,10 +46,11 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 def register(
     payload: RegisterRequest,
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> UserResponse:
     """Register a new candidate or recruiter."""
     try:
-        user = register_user(db, payload)
+        user = register_user(db, payload, settings=settings)
     except ConflictError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

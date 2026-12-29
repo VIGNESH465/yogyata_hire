@@ -100,6 +100,13 @@ def require_candidate(
     return current_user
 
 
+def require_recruiter(
+    current_user: User = Depends(require_roles(UserRole.RECRUITER)),
+) -> User:
+    """Allow access to authenticated recruiter accounts (including pending profile setup)."""
+    return current_user
+
+
 def require_approved_recruiter(
     current_user: User = Depends(require_roles(UserRole.RECRUITER)),
 ) -> User:

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_admin
+from app.core.config import Settings, get_settings
 from app.database.connection import get_db
 from app.models.enums import RecruiterApprovalStatus
 from app.models.user import User
@@ -50,6 +51,7 @@ def approve_recruiter(
     payload: RecruiterReviewRequest | None = Body(default=None),
     admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> RecruiterDecisionResponse:
     """Approve a recruiter account so it gains recruiter privileges."""
     try:
@@ -59,6 +61,7 @@ def approve_recruiter(
             admin_user=admin_user,
             decision=RecruiterApprovalStatus.APPROVED,
             review_note=payload.review_note if payload else None,
+            settings=settings,
         )
     except NotFoundError as exc:
         raise HTTPException(
@@ -83,6 +86,7 @@ def reject_recruiter(
     payload: RecruiterReviewRequest | None = Body(default=None),
     admin_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> RecruiterDecisionResponse:
     """Reject a recruiter account and revoke any active refresh tokens."""
     try:
@@ -92,6 +96,7 @@ def reject_recruiter(
             admin_user=admin_user,
             decision=RecruiterApprovalStatus.REJECTED,
             review_note=payload.review_note if payload else None,
+            settings=settings,
         )
     except NotFoundError as exc:
         raise HTTPException(

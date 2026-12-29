@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -28,7 +29,7 @@ def test_database_url() -> str:
 
 
 @pytest.fixture
-def test_settings(test_database_url: str) -> Settings:
+def test_settings(test_database_url: str, tmp_path: Path) -> Settings:
     """Provide isolated Settings that do not read a local developer .env file."""
     return Settings(
         _env_file=None,
@@ -37,6 +38,9 @@ def test_settings(test_database_url: str) -> Settings:
         cors_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
         DATABASE_URL=test_database_url,
         jwt_secret_key=TEST_JWT_SECRET,
+        upload_dir=str(tmp_path / "uploads"),
+        ai_provider="disabled",
+        rate_limit_enabled=False,
     )
 
 

@@ -25,3 +25,19 @@ class AuthorizationError(ServiceError):
 
 class NotFoundError(ServiceError):
     """Raised when a requested entity does not exist."""
+
+
+class ValidationError(ServiceError):
+    """Raised when business-rule validation fails."""
+
+
+class FileValidationError(ServiceError):
+    """Raised when an uploaded file or archive violates security or format rules."""
+
+
+class ServiceUnavailableError(ServiceError):
+    """Raised when an external dependency (e.g., AI provider) is unavailable or unconfigured."""
+
+
+class ExternalServiceError(ServiceError):
+    """Raised when an external provider returns an invalid response or fails."""

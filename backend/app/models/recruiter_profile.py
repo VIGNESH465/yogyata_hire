@@ -32,6 +32,13 @@ class RecruiterProfile(TimestampMixin, Base):
     company_name: Mapped[str] = mapped_column(String(150), nullable=False)
     job_title: Mapped[str | None] = mapped_column(String(150), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    company_description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    industry: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    company_website: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    company_size: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    company_location: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    contact_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    contact_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     approval_status: Mapped[RecruiterApprovalStatus] = mapped_column(
         Enum(
             RecruiterApprovalStatus,

@@ -1,0 +1,80 @@
+services:
+  db:
+    # Aligned with the verified PostgreSQL 17.12 runtime.
+    # WARNING: Do NOT mount an existing PostgreSQL 16 data directory directly into PostgreSQL 17.
+    # Back up and restore via pg_dump/pg_restore (or use a new volume) before upgrading major versions.
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-yogyata_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-yogyata_user}
+      # Fail fast if POSTGRES_PASSWORD is unset or empty (no weak default fallback).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    # Bound to loopback only for local development.
+    # In production, remove this ports mapping so PostgreSQL stays on the internal Docker network only.
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"${POSTGRES_USER:-yogyata_user}\" -d \"${POSTGRES_DB:-yogyata_dev}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-shot schema migration service (run explicitly before starting/rolling API containers).
+  # Usage: docker compose --profile migrate run --rm migrate
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    command: ["alembic", "upgrade", "head"]
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    # Local development mapping. In production, terminate TLS at a reverse proxy and avoid
+    # exposing the API directly to the public internet.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - uploads:/app/storage/uploads
+    # Single worker is required while using InMemoryRateLimitMiddleware.
+    # Do NOT run Alembic migrations here; run the separate one-shot `migrate` service first.
+    # Forwarded headers are NOT trusted by default; configure explicit proxy IPs only when behind a proxy.
+    command:
+      - "uvicorn"
+      - "app.main:app"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+      - "--workers"
+      - "1"
+      - "--timeout-graceful-shutdown"
+      - "25"
+
+volumes:
+  pgdata:
+  uploads:
