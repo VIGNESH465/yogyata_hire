@@ -31,6 +31,8 @@ from app.models.enums import (
     EmploymentType,
     ExtractionStatus,
     HiringDecisionType,
+    InterviewDifficulty,
+    InterviewStatus,
     JobStatus,
     NotificationEventType,
     OfferStatus,
@@ -45,6 +47,7 @@ from app.models.enums import (
     UserRole,
 )
 from app.models.hiring_decision import HiringDecision
+from app.models.interview import InterviewQuestion, InterviewSession
 from app.models.job import Job
 from app.models.notification import Notification
 from app.models.offer import Offer, OfferHistory
@@ -84,6 +87,10 @@ __all__ = [
     "ExtractionStatus",
     "HiringDecision",
     "HiringDecisionType",
+    "InterviewDifficulty",
+    "InterviewQuestion",
+    "InterviewSession",
+    "InterviewStatus",
     "Job",
     "JobApplication",
     "JobStatus",

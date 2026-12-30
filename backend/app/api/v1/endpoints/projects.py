@@ -29,6 +29,8 @@ from app.schemas.project import (
     ProjectAssignmentCreate,
     ProjectAssignmentResponse,
     ProjectAssignmentUpdate,
+    ProjectAutoGenerateRequest,
+    ProjectAutoGenerateResponse,
     ProjectCandidateAssignmentResponse,
     ProjectEvaluationResponse,
     ProjectSubmissionResponse,
@@ -40,6 +42,29 @@ router = APIRouter(prefix="/projects", tags=["Projects & AI Evaluation"])
 
 
 # --- Recruiter Management ---
+@router.post(
+    "/auto-generate",
+    response_model=ProjectAutoGenerateResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Auto-generate a take-home project assignment and rubric from a job title using AI",
+)
+def auto_generate_project(
+    payload: ProjectAutoGenerateRequest,
+    recruiter: User = Depends(require_approved_recruiter),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> ProjectAutoGenerateResponse:
+    project, provider, model_name, assigned_count = (
+        project_service.auto_generate_project_for_job(db, recruiter, payload, settings)
+    )
+    return ProjectAutoGenerateResponse(
+        project=project,
+        provider=provider,
+        model_name=model_name,
+        assigned_count=assigned_count,
+    )
+
+
 @router.post(
     "",
     response_model=ProjectAssignmentResponse,

@@ -1,218 +1,130 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { useAppData } from '../../context/AppDataContext';
-import { APPLICATION_STAGES, Application } from '../../types';
+import { Sparkles, Users } from 'lucide-react';
+import { jobService } from '../../services/jobService';
+import { applicationService } from '../../services/applicationService';
+import { hiringService } from '../../services/hiringService';
+import type { ApplicationResponse, JobResponse } from '../../types/api';
 import { PageHeader } from '../../components/common/PageHeader';
-import { SearchBar } from '../../components/common/SearchBar';
-import { FilterSelect } from '../../components/common/FilterSelect';
-import { DataTable, type Column } from '../../components/common/DataTable';
-import { StatusBadge } from '../../components/common/StatusBadge';
+import { LoadingState } from '../../components/common/LoadingState';
+import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { formatDate } from '../../utils/format';
 
-type SortOption = 'newest' | 'oldest' | 'name-asc' | 'score-desc' | 'score-asc';
-
 export function ApplicantManagementPage() {
-  const { applications, jobs } = useAppData();
-  const [search, setSearch] = useState('');
-  const [jobFilter, setJobFilter] = useState('');
-  const [stageFilter, setStageFilter] = useState('');
-  const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const [jobs, setJobs] = useState<JobResponse[]>([]);
+  const [selectedJobId, setSelectedJobId] = useState('');
+  const [applicants, setApplicants] = useState<ApplicationResponse[]>([]);
+  const [totalApplied, setTotalApplied] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const hasFilters = Boolean(search.trim() || jobFilter || stageFilter || sortBy !== 'newest');
+  const loadJobs = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await jobService.listMyJobs({ page_size: 50 });
+      setJobs(res.items);
+      if (res.items[0] && !selectedJobId) setSelectedJobId(res.items[0].id);
+    } catch (err) {
+      setError((err as Error).message || 'Could not load jobs.');
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedJobId]);
 
-  const filtered = applications
-    .filter((a) => {
-      const hay = `${a.candidateName} ${a.candidateEmail} ${a.skills.join(' ')}`.toLowerCase();
-      return (
-        (!search.trim() || hay.includes(search.trim().toLowerCase())) &&
-        (!jobFilter || a.jobId === jobFilter) &&
-        (!stageFilter || a.stage === stageFilter)
-      );
-    })
-    .sort((a, b) => {
-      switch (sortBy) {
-        case 'oldest':
-          return new Date(a.appliedAt).getTime() - new Date(b.appliedAt).getTime();
-        case 'name-asc':
-          return a.candidateName.localeCompare(b.candidateName);
-        case 'score-desc':
-          return b.screeningScore - a.screeningScore;
-        case 'score-asc':
-          return a.screeningScore - b.screeningScore;
-        case 'newest':
-        default:
-          return new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime();
-      }
-    });
+  useEffect(() => {
+    void loadJobs();
+  }, [loadJobs]);
 
-  const clearFilters = () => {
-    setSearch('');
-    setJobFilter('');
-    setStageFilter('');
-    setSortBy('newest');
-  };
+  useEffect(() => {
+    if (!selectedJobId) {
+      setApplicants([]);
+      setTotalApplied(0);
+      return;
+    }
+    Promise.all([
+      applicationService.listJobApplicants(selectedJobId, { screened_only: true, page_size: 100 }),
+      hiringService.getPipelineSummary(selectedJobId).catch(() => null),
+    ])
+      .then(([res, summary]) => {
+        setApplicants(res.items);
+        setTotalApplied(summary?.total_applications ?? res.total);
+      })
+      .catch((err) => setError((err as Error).message));
+  }, [selectedJobId]);
 
-  const columns: Column<Application>[] = [
-    {
-      key: 'candidate',
-      header: 'Candidate',
-      render: (a) => (
-        <div>
-          <Link
-            to={`/recruiter/candidates/${a.id}`}
-            className="font-bold text-brand-900 hover:text-brand-600 hover:underline"
-          >
-            {a.candidateName}
-          </Link>
-          <p className="text-xs text-brand-900/55">{a.candidateEmail}</p>
-        </div>
-      ),
-    },
-    {
-      key: 'job',
-      header: 'Role',
-      render: (a) => {
-        const job = jobs.find((j) => j.id === a.jobId);
-        return <span className="font-medium text-brand-900/80">{job?.title ?? 'Role'}</span>;
-      },
-    },
-    {
-      key: 'match',
-      header: 'Screening Match',
-      render: (a) => (
-        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700">
-          {a.screeningScore}%
-        </span>
-      ),
-    },
-    {
-      key: 'applied',
-      header: 'Applied',
-      render: (a) => <span className="text-brand-900/65">{formatDate(a.appliedAt)}</span>,
-    },
-    {
-      key: 'stage',
-      header: 'Stage',
-      render: (a) => <StatusBadge status={a.stage} />,
-    },
-    {
-      key: 'action',
-      header: '',
-      render: (a) => (
-        <Link to={`/recruiter/candidates/${a.id}`} className="btn-secondary px-3 py-1.5 text-xs">
-          Profile
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      ),
-    },
-  ];
+  if (loading) return <LoadingState label="Loading applicants..." />;
+  if (error) return <ErrorState message={error} onRetry={loadJobs} />;
+
+  const awaitingCount = Math.max(0, totalApplied - applicants.length);
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
-        title="Applicant Management"
-        subtitle="Filter, search, sort, and inspect every candidate moving through your hiring pipeline."
+        title="Applicants"
+        subtitle="Only candidates selected by AI resume screening are shown in detail. Others appear as a total applied count only."
       />
 
-      <div className="yg-card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="sm:col-span-2 lg:col-span-1">
-          <SearchBar value={search} onChange={setSearch} placeholder="Search candidate name, email, or skill…" />
-        </div>
-        <FilterSelect
-          label="All jobs"
-          value={jobFilter}
-          onChange={setJobFilter}
-          options={jobs.map((j) => ({ label: j.title, value: j.id }))}
-        />
-        <FilterSelect
-          label="All stages"
-          value={stageFilter}
-          onChange={setStageFilter}
-          options={[...APPLICATION_STAGES, 'Rejected', 'Withdrawn']}
-        />
+      <div className="yg-card flex flex-wrap items-center justify-between gap-4 p-4">
         <select
-          aria-label="Sort applicants"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as SortOption)}
-          className="input"
+          className="input max-w-md"
+          value={selectedJobId}
+          onChange={(e) => setSelectedJobId(e.target.value)}
         >
-          <option value="newest">Sort: Newest application</option>
-          <option value="oldest">Sort: Oldest application</option>
-          <option value="name-asc">Sort: Name A–Z</option>
-          <option value="score-desc">Sort: Screening score high to low</option>
-          <option value="score-asc">Sort: Screening score low to high</option>
+          {jobs.length === 0 && <option value="">No jobs found</option>}
+          {jobs.map((j) => (
+            <option key={j.id} value={j.id}>{j.title} ({j.status})</option>
+          ))}
         </select>
-      </div>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-brand-900/55">
-          Showing {filtered.length} of {applications.length}{' '}
-          {applications.length === 1 ? 'applicant' : 'applicants'}
-        </p>
-        {hasFilters && (
-          <button type="button" onClick={clearFilters} className="link text-xs">
-            Clear filters
-          </button>
+        {selectedJobId && (
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-brand-800">
+              <Users className="h-3.5 w-3.5" /> Total Applied: {totalApplied}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-800">
+              <Sparkles className="h-3.5 w-3.5" /> AI Selected (Reported): {applicants.length}
+            </span>
+            {awaitingCount > 0 && (
+              <span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-800">
+                Awaiting AI Selection: {awaitingCount}
+              </span>
+            )}
+          </div>
         )}
       </div>
 
-      <DataTable
-        data={filtered}
-        columns={columns}
-        rowKey={(a) => a.id}
-        emptyState={
-          <EmptyState
-            title="No applicants match"
-            description="Try clearing your search or choosing a different job, stage, or sort option."
-            action={
-              hasFilters ? (
-                <button type="button" onClick={clearFilters} className="btn-secondary">
-                  Clear filters
-                </button>
-              ) : undefined
-            }
-          />
-        }
-        renderMobileCard={(a) => {
-          const job = jobs.find((j) => j.id === a.jobId);
-          return (
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <Link
-                    to={`/recruiter/candidates/${a.id}`}
-                    className="font-bold text-brand-900 hover:text-brand-600 hover:underline"
-                  >
-                    {a.candidateName}
-                  </Link>
-                  <p className="break-all text-xs text-brand-900/55">{a.candidateEmail}</p>
-                </div>
-                <StatusBadge status={a.stage} />
+      {applicants.length === 0 ? (
+        <EmptyState
+          title="No AI-selected candidates yet"
+          description={
+            totalApplied > 0
+              ? `${totalApplied} candidate(s) have applied. They will appear here automatically once AI screening selects them.`
+              : 'Candidates who apply and pass AI resume screening will appear here.'
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          {applicants.map((app) => (
+            <article key={app.id} className="yg-card flex flex-wrap items-center justify-between gap-4 p-5">
+              <div>
+                <p className="font-display text-lg font-bold text-brand-900">{app.candidate_name ?? 'Candidate'}</p>
+                <p className="text-xs text-brand-900/60">
+                  {app.candidate_email ?? ''} · Applied {formatDate(app.applied_at)}
+                </p>
               </div>
-              <dl className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <dt className="text-brand-900/50">Role</dt>
-                  <dd className="font-medium text-brand-900/80">{job?.title ?? 'Role'}</dd>
-                </div>
-                <div>
-                  <dt className="text-brand-900/50">Applied</dt>
-                  <dd className="font-medium text-brand-900/80">{formatDate(a.appliedAt)}</dd>
-                </div>
-                <div>
-                  <dt className="text-brand-900/50">Screening match</dt>
-                  <dd className="font-semibold text-brand-700">{a.screeningScore}%</dd>
-                </div>
-              </dl>
-              <Link to={`/recruiter/candidates/${a.id}`} className="btn-secondary px-3 py-1.5 text-xs">
-                Profile
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          );
-        }}
-      />
+              <div className="flex items-center gap-3">
+                <StatusBadge status={app.status} />
+                <Link to={`/recruiter/candidates/${app.id}`} className="btn-secondary py-1.5 text-xs">
+                  Review packet
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

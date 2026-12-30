@@ -50,7 +50,7 @@ export function PublicFooter() {
             </p>
             <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-brand-100/70">
               <ShieldCheck className="h-3.5 w-3.5 text-brand-300" />
-              Frontend preview · Sample data only
+              Role-based access · Candidate, Recruiter &amp; Admin
             </p>
           </div>
 
@@ -82,7 +82,7 @@ export function PublicFooter() {
 
         <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs text-brand-200/55 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Yogyata. All rights reserved.</p>
-          <p>Frontend preview · No live backend connected</p>
+          <p>Candidate, Recruiter &amp; Administrator portals</p>
         </div>
       </div>
     </footer>

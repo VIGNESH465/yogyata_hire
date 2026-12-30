@@ -10,6 +10,7 @@ from app.core.config import Settings, get_settings
 from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.auth import (
+    ChangePasswordRequest,
     LoginRequest,
     LogoutRequest,
     RefreshTokenRequest,
@@ -20,6 +21,7 @@ from app.schemas.auth import (
 from app.schemas.common import MessageResponse
 from app.services.auth_service import (
     authenticate_user,
+    change_user_password,
     logout_with_refresh_token,
     register_user,
     rotate_refresh_token,
@@ -154,3 +156,30 @@ def logout(
 def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
     """Return profile and account status details for the authenticated user."""
     return UserResponse.model_validate(current_user)
+
+
+@router.post(
+    "/change-password",
+    response_model=MessageResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Change authenticated user's password and revoke refresh tokens",
+)
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    """Verify current password, store new bcrypt hash, and revoke refresh tokens."""
+    try:
+        change_user_password(
+            db,
+            current_user,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+        )
+    except AuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=exc.message,
+        ) from exc
+    return MessageResponse(message="Password updated successfully. Please sign in again.")

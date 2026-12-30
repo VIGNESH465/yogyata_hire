@@ -329,3 +329,25 @@ class AssignmentRecruiterResponse(BaseModel):
     answers: list[AnswerRecruiterResponse] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
+
+
+class AssessmentAutoGenerateRequest(BaseModel):
+    job_id: UUID
+    job_title: str | None = Field(default=None, min_length=2, max_length=200)
+    difficulty: str = Field(default="intermediate", pattern="^(entry|intermediate|senior)$")
+    question_count: int = Field(default=5, ge=2, le=10)
+    duration_minutes: int = Field(default=30, ge=5, le=180)
+    passing_score: float = Field(default=60.0, ge=0.0, le=100.0, allow_inf_nan=False)
+    assign_to_shortlisted: bool = True
+
+    @field_validator("job_title", mode="before")
+    @classmethod
+    def _clean_job_title(cls, value: object) -> object:
+        return _clean_optional_str(value)
+
+
+class AssessmentAutoGenerateResponse(BaseModel):
+    assessment: AssessmentRecruiterResponse
+    provider: str
+    model_name: str
+    assigned_count: int = 0

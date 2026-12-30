@@ -166,9 +166,27 @@ class OnboardingTaskStatus(str, Enum):
     COMPLETED = "completed"
 
 
+class InterviewStatus(str, Enum):
+    """Lifecycle state of an AI interview session."""
+
+    ASSIGNED = "assigned"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+
+
+class InterviewDifficulty(str, Enum):
+    """Configured difficulty level for an AI interview session."""
+
+    ENTRY = "entry"
+    INTERMEDIATE = "intermediate"
+    SENIOR = "senior"
+
+
 class NotificationEventType(str, Enum):
     """Supported in-app notification event types."""
 
+    RECRUITER_APPROVED = "recruiter_approved"
+    RECRUITER_REJECTED = "recruiter_rejected"
     APPLICATION_SUBMITTED = "application_submitted"
     APPLICATION_STATUS_CHANGED = "application_status_changed"
     ASSESSMENT_ASSIGNED = "assessment_assigned"
@@ -176,6 +194,8 @@ class NotificationEventType(str, Enum):
     PROJECT_ASSIGNED = "project_assigned"
     PROJECT_SUBMITTED = "project_submitted"
     PROJECT_EVALUATED = "project_evaluated"
+    INTERVIEW_ASSIGNED = "interview_assigned"
+    INTERVIEW_COMPLETED = "interview_completed"
     HIRING_DECISION_UPDATED = "hiring_decision_updated"
     OFFER_RECEIVED = "offer_received"
     OFFER_ACCEPTED = "offer_accepted"

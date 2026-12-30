@@ -8,10 +8,13 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_approved_recruiter, require_candidate
+from app.core.config import Settings, get_settings
 from app.database.connection import get_db
 from app.models.enums import AssessmentAssignmentStatus
 from app.models.user import User
 from app.schemas.assessment import (
+    AssessmentAutoGenerateRequest,
+    AssessmentAutoGenerateResponse,
     AssessmentCreate,
     AssessmentRecruiterResponse,
     AssessmentUpdate,
@@ -31,6 +34,29 @@ router = APIRouter(prefix="/assessments", tags=["Assessments"])
 
 
 # --- Recruiter Endpoints ---
+@router.post(
+    "/auto-generate",
+    response_model=AssessmentAutoGenerateResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Auto-generate an assessment and questions from a job title using AI",
+)
+def auto_generate_assessment(
+    payload: AssessmentAutoGenerateRequest,
+    recruiter: User = Depends(require_approved_recruiter),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AssessmentAutoGenerateResponse:
+    assessment, provider, model_name, assigned_count = (
+        assessment_service.auto_generate_assessment_for_job(db, recruiter, payload, settings)
+    )
+    return AssessmentAutoGenerateResponse(
+        assessment=assessment,
+        provider=provider,
+        model_name=model_name,
+        assigned_count=assigned_count,
+    )
+
+
 @router.post(
     "",
     response_model=AssessmentRecruiterResponse,

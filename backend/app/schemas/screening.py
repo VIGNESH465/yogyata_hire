@@ -160,3 +160,18 @@ class ScreeningConfigStatusResponse(BaseModel):
     configured: bool
     provider_type: str
     message: str
+
+
+class CandidateScreeningResponse(BaseModel):
+    """Candidate-safe screening summary — omits numeric scores and internal recruiter fields."""
+
+    id: UUID
+    application_id: UUID
+    job_id: UUID
+    status: AIProcessingStatus
+    matching_skills: list[str]
+    missing_skills: list[str]
+    data_completeness: str | None = None
+    missing_information_notes: list[str] = Field(default_factory=list)
+    recommendation_summary: str | None = None
+    created_at: datetime

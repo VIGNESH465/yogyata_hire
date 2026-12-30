@@ -8,6 +8,13 @@ import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 
+// Admin Portal Pages
+import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
+import { AdminRecruitersPage } from '../pages/admin/AdminRecruitersPage';
+import { AdminUsersPage } from '../pages/admin/AdminUsersPage';
+import { AdminNotificationsPage } from '../pages/admin/AdminNotificationsPage';
+import { AdminProfilePage } from '../pages/admin/AdminProfilePage';
+
 // Candidate Portal Pages
 import { CandidateDashboardPage } from '../pages/candidate/CandidateDashboardPage';
 import { BrowseJobsPage } from '../pages/candidate/BrowseJobsPage';
@@ -35,6 +42,7 @@ import { AIResumeScreeningPage } from '../pages/recruiter/AIResumeScreeningPage'
 import { CandidateComparisonPage } from '../pages/recruiter/CandidateComparisonPage';
 import { AssessmentManagementPage } from '../pages/recruiter/AssessmentManagementPage';
 import { ProjectEvaluationPage } from '../pages/recruiter/ProjectEvaluationPage';
+import { RecruiterInterviewsPage } from '../pages/recruiter/RecruiterInterviewsPage';
 import { HiringDecisionsPage } from '../pages/recruiter/HiringDecisionsPage';
 import { OfferManagementPage } from '../pages/recruiter/OfferManagementPage';
 import { OnboardingManagementPage } from '../pages/recruiter/OnboardingManagementPage';
@@ -44,7 +52,7 @@ import { RecruiterNotificationsPage } from '../pages/recruiter/RecruiterNotifica
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Single-page public website — legacy page URLs redirect to Home sections */}
+      {/* Public website */}
       <Route path="/" element={<HomePage />} />
       <Route path="/about" element={<Navigate to="/#about" replace />} />
       <Route path="/features" element={<Navigate to="/#platform" replace />} />
@@ -60,14 +68,34 @@ export function AppRoutes() {
       {/* Legacy redirect support */}
       <Route path="/applicant/*" element={<Navigate to="/candidate/dashboard" replace />} />
 
-      {/* Candidate Portal (Protected — Candidate role only) */}
+      {/* Admin Portal */}
+      <Route
+        path="/admin/*"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <DashboardLayout role="admin">
+              <Routes>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboardPage />} />
+                <Route path="recruiters" element={<AdminRecruitersPage />} />
+                <Route path="users" element={<AdminUsersPage />} />
+                <Route path="notifications" element={<AdminNotificationsPage />} />
+                <Route path="profile" element={<AdminProfilePage />} />
+                <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+              </Routes>
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Candidate Portal */}
       <Route
         path="/candidate/*"
         element={
           <ProtectedRoute allowedRole="candidate">
             <DashboardLayout role="candidate">
               <Routes>
-                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route index element={<Navigate to="/candidate/dashboard" replace />} />
                 <Route path="dashboard" element={<CandidateDashboardPage />} />
                 <Route path="jobs" element={<BrowseJobsPage />} />
                 <Route path="jobs/:id" element={<JobDetailsPage />} />
@@ -83,21 +111,21 @@ export function AppRoutes() {
                 <Route path="onboarding" element={<CandidateOnboardingPage />} />
                 <Route path="profile" element={<CandidateProfilePage />} />
                 <Route path="notifications" element={<CandidateNotificationsPage />} />
-                <Route path="*" element={<Navigate to="dashboard" replace />} />
+                <Route path="*" element={<Navigate to="/candidate/dashboard" replace />} />
               </Routes>
             </DashboardLayout>
           </ProtectedRoute>
         }
       />
 
-      {/* Recruiter Portal (Protected — Recruiter role only) */}
+      {/* Recruiter Portal */}
       <Route
         path="/recruiter/*"
         element={
           <ProtectedRoute allowedRole="recruiter">
             <DashboardLayout role="recruiter">
               <Routes>
-                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route index element={<Navigate to="/recruiter/dashboard" replace />} />
                 <Route path="dashboard" element={<RecruiterDashboardPage />} />
                 <Route path="jobs" element={<JobManagementPage />} />
                 <Route path="jobs/create" element={<CreateJobPage />} />
@@ -111,15 +139,14 @@ export function AppRoutes() {
                 <Route path="project-evaluation" element={<ProjectEvaluationPage />} />
                 <Route path="submissions" element={<Navigate to="/recruiter/project-evaluation" replace />} />
                 <Route path="evaluations" element={<Navigate to="/recruiter/project-evaluation" replace />} />
-                {/* AI Interview has been removed from the recruiter workspace for now. */}
-                <Route path="interviews" element={<Navigate to="/recruiter/dashboard" replace />} />
+                <Route path="interviews" element={<RecruiterInterviewsPage />} />
                 <Route path="decisions" element={<HiringDecisionsPage />} />
                 <Route path="selection" element={<Navigate to="/recruiter/decisions" replace />} />
                 <Route path="offers" element={<OfferManagementPage />} />
                 <Route path="onboarding" element={<OnboardingManagementPage />} />
                 <Route path="profile" element={<RecruiterProfilePage />} />
                 <Route path="notifications" element={<RecruiterNotificationsPage />} />
-                <Route path="*" element={<Navigate to="dashboard" replace />} />
+                <Route path="*" element={<Navigate to="/recruiter/dashboard" replace />} />
               </Routes>
             </DashboardLayout>
           </ProtectedRoute>

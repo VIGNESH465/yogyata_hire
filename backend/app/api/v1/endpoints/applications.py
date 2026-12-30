@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import (
@@ -13,6 +13,7 @@ from app.api.dependencies.auth import (
     require_candidate,
     require_roles,
 )
+from app.core.config import Settings, get_settings
 from app.database.connection import get_db
 from app.models.enums import ApplicationStatus, UserRole
 from app.models.user import User
@@ -20,11 +21,12 @@ from app.schemas.application import (
     ApplicationCreate,
     ApplicationDetailResponse,
     ApplicationResponse,
+    ApplicationResumeUpdate,
     ApplicationStatusUpdate,
     WithdrawRequest,
 )
 from app.schemas.common import PaginatedResponse
-from app.services import application_service
+from app.services import application_service, screening_service
 
 router = APIRouter(prefix="/applications", tags=["Applications"])
 
@@ -37,10 +39,17 @@ router = APIRouter(prefix="/applications", tags=["Applications"])
 )
 def submit_application(
     payload: ApplicationCreate,
+    background_tasks: BackgroundTasks,
     candidate: User = Depends(require_candidate),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> ApplicationDetailResponse:
-    return application_service.apply_to_job(db, candidate, payload)
+    result = application_service.apply_to_job(db, candidate, payload)
+    if settings.ai_provider in {"openai", "gemini"} and settings.ai_is_configured:
+        background_tasks.add_task(
+            screening_service.run_auto_screening_in_background, result.id, settings
+        )
+    return result
 
 
 @router.get(
@@ -73,6 +82,7 @@ def list_my_applications(
 def list_applicants_for_job(
     job_id: UUID,
     status_filter: ApplicationStatus | None = Query(default=None, alias="status"),
+    screened_only: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     viewer: User = Depends(require_roles(UserRole.RECRUITER, UserRole.ADMIN)),
@@ -83,6 +93,7 @@ def list_applicants_for_job(
         viewer,
         job_id,
         status_filter=status_filter,
+        screened_only=screened_only,
         page=page,
         page_size=page_size,
     )
@@ -119,6 +130,29 @@ def withdraw_my_application(
         application_id,
         note=payload.note if payload else None,
     )
+
+
+@router.patch(
+    "/{application_id}/resume",
+    response_model=ApplicationDetailResponse,
+    summary="Update attached resume on an application awaiting screening and re-run AI screening",
+)
+def update_my_application_resume(
+    application_id: UUID,
+    payload: ApplicationResumeUpdate,
+    background_tasks: BackgroundTasks,
+    candidate: User = Depends(require_candidate),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> ApplicationDetailResponse:
+    result = application_service.update_application_resume(
+        db, candidate, application_id, payload.resume_id
+    )
+    if settings.ai_provider in {"openai", "gemini"} and settings.ai_is_configured:
+        background_tasks.add_task(
+            screening_service.run_auto_screening_in_background, result.id, settings
+        )
+    return result
 
 
 @router.patch(

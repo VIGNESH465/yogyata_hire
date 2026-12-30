@@ -8,6 +8,8 @@ const SIDEBAR_COLLAPSED_KEY = 'yogyata_sidebar_collapsed';
 
 const ROUTE_TITLES: Record<string, string> = {
   dashboard: 'Dashboard',
+  recruiters: 'Recruiter Approvals',
+  users: 'User Management',
   jobs: 'Jobs',
   create: 'Create Job',
   edit: 'Edit Job',
@@ -61,7 +63,7 @@ export function DashboardLayout({ role, children }: DashboardLayoutProps) {
     try {
       localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
     } catch {
-      // Ignore storage errors — collapse preference simply won't persist.
+      // Ignore UI preference storage errors
     }
   }, [collapsed]);
 

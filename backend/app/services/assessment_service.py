@@ -749,3 +749,69 @@ def grade_assignment_manually(
     _recalculate_assignment_scores(assignment)
     db.commit()
     return _to_recruiter_assignment_response(_load_assignment_full(db, assignment.id))
+
+
+def auto_generate_assessment_for_job(
+    db: Session,
+    recruiter: User,
+    payload: "AssessmentAutoGenerateRequest",
+    settings: "Settings",
+) -> tuple[AssessmentRecruiterResponse, str, str, int]:
+    """Generate an assessment and questions from a job title using AI, optionally assigning to shortlisted applicants."""
+    from app.services.ai.generator import generate_assessment_questions_from_job
+
+    job = get_job_owned_by_recruiter(db, payload.job_id, recruiter)
+    effective_title = payload.job_title or job.title
+    provider, model_name, gen_title, gen_desc, gen_questions = (
+        generate_assessment_questions_from_job(
+            settings,
+            job_title=effective_title,
+            job_description=job.description,
+            required_skills=list(job.required_skills or []),
+            difficulty=payload.difficulty,
+            question_count=payload.question_count,
+        )
+    )
+
+    assessment = create_assessment(
+        db,
+        recruiter,
+        AssessmentCreate(
+            job_id=job.id,
+            title=gen_title,
+            description=gen_desc,
+            duration_minutes=payload.duration_minutes,
+            passing_score=payload.passing_score,
+            is_published=True,
+        ),
+    )
+    for q in gen_questions:
+        add_question(db, recruiter, assessment.id, q)
+
+    assigned_count = 0
+    if payload.assign_to_shortlisted:
+        eligible_apps = db.execute(
+            select(JobApplication.id).where(
+                JobApplication.job_id == job.id,
+                JobApplication.status.in_(
+                    {
+                        ApplicationStatus.SHORTLISTED,
+                        ApplicationStatus.ASSESSMENT,
+                        ApplicationStatus.PROJECT_EVALUATION,
+                    }
+                ),
+            )
+        ).scalars().all()
+        for app_id in eligible_apps:
+            try:
+                assign_assessment(
+                    db,
+                    recruiter,
+                    assessment.id,
+                    AssignAssessmentRequest(application_id=app_id),
+                )
+                assigned_count += 1
+            except ConflictError:
+                continue
+
+    return get_recruiter_assessment(db, recruiter, assessment.id), provider, model_name, assigned_count

@@ -7,13 +7,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.dependencies.auth import require_approved_recruiter
+from app.api.dependencies.auth import require_approved_recruiter, require_candidate
 from app.core.config import Settings, get_settings
 from app.database.connection import get_db
 from app.models.enums import AIProcessingStatus
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
-from app.schemas.screening import ResumeScreeningResponse, ScreeningConfigStatusResponse
+from app.schemas.screening import (
+    CandidateScreeningResponse,
+    ResumeScreeningResponse,
+    ScreeningConfigStatusResponse,
+)
 from app.services import screening_service
 
 router = APIRouter(prefix="/screening", tags=["AI Resume Screening"])
@@ -117,3 +121,40 @@ def list_screenings_for_job(
         page=page,
         page_size=page_size,
     )
+
+
+@router.get(
+    "/my-applications/{application_id}",
+    response_model=PaginatedResponse[CandidateScreeningResponse],
+    summary="Candidate-safe screening feedback for the authenticated candidate's own application",
+)
+def list_my_application_screenings(
+    application_id: UUID,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=50),
+    candidate: User = Depends(require_candidate),
+    db: Session = Depends(get_db),
+) -> PaginatedResponse[CandidateScreeningResponse]:
+    rows, total = screening_service.list_candidate_application_screenings(
+        db,
+        candidate,
+        application_id,
+        page=page,
+        page_size=page_size,
+    )
+    items = [
+        CandidateScreeningResponse(
+            id=row.id,
+            application_id=row.application_id,
+            job_id=row.job_id,
+            status=row.status,
+            matching_skills=list(row.matching_skills or []),
+            missing_skills=list(row.missing_skills or []),
+            data_completeness=(row.score_breakdown or {}).get("data_completeness"),
+            missing_information_notes=list((row.score_breakdown or {}).get("missing_information_notes") or []),
+            recommendation_summary=row.recommendation_summary,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+    return PaginatedResponse.build(items=items, total=total, page=page, page_size=page_size)

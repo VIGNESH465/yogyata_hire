@@ -339,6 +339,7 @@ def list_job_applicants(
     job_id: UUID,
     *,
     status_filter: ApplicationStatus | None = None,
+    screened_only: bool = False,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[ApplicationResponse], int]:
@@ -365,6 +366,17 @@ def list_job_applicants(
         )
         .where(JobApplication.job_id == job_id)
     )
+    if screened_only:
+        stmt = stmt.where(
+            JobApplication.status.in_(
+                {
+                    ApplicationStatus.SHORTLISTED,
+                    ApplicationStatus.ASSESSMENT,
+                    ApplicationStatus.PROJECT_EVALUATION,
+                    ApplicationStatus.SELECTED,
+                }
+            )
+        )
     if status_filter is not None:
         stmt = stmt.where(JobApplication.status == status_filter)
     stmt = stmt.order_by(JobApplication.applied_at.desc(), JobApplication.id.desc())
@@ -461,4 +473,45 @@ def update_application_status(
     except Exception:
         db.rollback()
         raise
+    return _to_detail_response(_load_application(db, app.id))
+
+
+def update_application_resume(
+    db: Session,
+    candidate: User,
+    application_id: UUID,
+    resume_id: UUID,
+) -> ApplicationDetailResponse:
+    """Allow a candidate to replace their attached resume while awaiting AI screening."""
+    app = _load_application(db, application_id, for_update=True)
+    if app.candidate_user_id != candidate.id:
+        raise AuthorizationError("You can only update your own application.")
+    if app.status not in {ApplicationStatus.APPLIED, ApplicationStatus.SCREENING}:
+        raise ConflictError(
+            f"Resume cannot be replaced once an application is '{app.status.value}'."
+        )
+
+    resume = db.execute(
+        select(CandidateResume)
+        .join(CandidateProfile, CandidateProfile.id == CandidateResume.candidate_profile_id)
+        .where(
+            CandidateResume.id == resume_id,
+            CandidateProfile.user_id == candidate.id,
+        )
+    ).scalar_one_or_none()
+    if resume is None:
+        raise NotFoundError("Selected resume was not found in your profile.")
+
+    app.resume_id = resume.id
+    db.add(
+        ApplicationStatusHistory(
+            application_id=app.id,
+            from_status=app.status.value,
+            to_status=app.status.value,
+            changed_by_user_id=candidate.id,
+            note="Resume updated by candidate; queued for AI screening.",
+            created_at=utc_now(),
+        )
+    )
+    db.commit()
     return _to_detail_response(_load_application(db, app.id))

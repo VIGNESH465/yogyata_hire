@@ -570,3 +570,181 @@ def list_job_screenings(
         ResumeScreening.id.desc(),
     )
     return paginate_query(db, stmt, page=page, page_size=page_size)
+
+
+def list_candidate_application_screenings(
+    db: Session,
+    candidate: User,
+    application_id: UUID,
+    *,
+    page: int = 1,
+    page_size: int = 10,
+) -> tuple[list[ResumeScreening], int]:
+    """Return completed screening records owned by the candidate (candidate-safe view)."""
+    application = db.execute(
+        select(JobApplication).where(JobApplication.id == application_id)
+    ).scalar_one_or_none()
+    if application is None:
+        raise NotFoundError("Application not found.")
+    if application.candidate_user_id != candidate.id:
+        raise AuthorizationError("You do not have permission to view this application's screening.")
+
+    stmt = (
+        select(ResumeScreening)
+        .where(
+            ResumeScreening.application_id == application_id,
+            ResumeScreening.status == AIProcessingStatus.COMPLETED,
+        )
+        .order_by(ResumeScreening.created_at.desc(), ResumeScreening.id.desc())
+    )
+    return paginate_query(db, stmt, page=page, page_size=page_size)
+
+
+AUTO_SHORTLIST_SCORE_THRESHOLD = 60.0
+
+
+def run_auto_screening_in_background(application_id: UUID, settings: Settings) -> None:
+    """Run AI resume screening automatically after apply/resume update and update status.
+
+    Only executes when an external LLM provider ('openai' or 'gemini') is configured.
+    If overall_score >= 60.0 the candidate moves to 'shortlisted' and is reported to
+    the recruiter dashboard. Otherwise status moves to 'screening' so the candidate
+    can review missing skills, update their resume, and be re-evaluated.
+    """
+    import logging
+
+    from app.database.connection import get_session_factory
+    from app.models.application import JobApplication
+    from app.models.enums import NotificationEventType
+    from app.services.application_service import record_status_transition
+    from app.services.notification_service import create_notification
+
+    log = logging.getLogger(__name__)
+    if settings.ai_provider not in {"openai", "gemini"} or not settings.ai_is_configured:
+        return
+
+    session_factory = get_session_factory()
+    db = session_factory()
+    try:
+        application = db.execute(
+            select(JobApplication)
+            .options(selectinload(JobApplication.job), selectinload(JobApplication.candidate))
+            .where(JobApplication.id == application_id)
+        ).scalar_one_or_none()
+        if application is None:
+            return
+        if application.status not in {ApplicationStatus.APPLIED, ApplicationStatus.SCREENING}:
+            return
+
+        provider, model_name = ensure_ai_provider_configured(settings)
+        profile = _get_candidate_profile_with_details(db, application.candidate_user_id)
+        resume, resume_text = _resolve_attached_resume_and_text(db, application, settings)
+        if not _has_sufficient_screening_data(profile, resume_text):
+            return
+
+        try:
+            provider, model_name, validated = _run_llm_screening(
+                settings, application.job, profile, resume_text
+            )
+        except (ServiceUnavailableError, ExternalServiceError) as exc:
+            log.warning("Auto-screening failed for application %s: %s", application_id, exc.message)
+            db.add(
+                ResumeScreening(
+                    application_id=application.id,
+                    job_id=application.job_id,
+                    candidate_user_id=application.candidate_user_id,
+                    resume_id=resume.id if resume else None,
+                    triggered_by_user_id=None,
+                    provider=provider,
+                    model_name=model_name,
+                    status=AIProcessingStatus.FAILED,
+                    error_message=exc.message,
+                )
+            )
+            db.commit()
+            return
+
+        breakdown = dict(validated.score_breakdown or {})
+        breakdown.setdefault("data_completeness", validated.data_completeness)
+        if validated.unverified_skills:
+            breakdown.setdefault("unverified_skills", validated.unverified_skills)
+        if validated.missing_information_notes:
+            breakdown.setdefault("missing_information_notes", validated.missing_information_notes)
+
+        record = ResumeScreening(
+            application_id=application.id,
+            job_id=application.job_id,
+            candidate_user_id=application.candidate_user_id,
+            resume_id=resume.id if resume else None,
+            triggered_by_user_id=None,
+            provider=provider,
+            model_name=model_name,
+            status=AIProcessingStatus.COMPLETED,
+            overall_score=validated.overall_score,
+            skills_score=validated.skills_score,
+            experience_score=validated.experience_score,
+            education_score=validated.education_score,
+            matching_skills=validated.matching_skills,
+            missing_skills=validated.missing_skills,
+            extracted_data=validated.extracted_data.model_dump(),
+            score_breakdown=breakdown,
+            recommendation_summary=validated.recommendation_summary,
+        )
+        db.add(record)
+
+        if validated.overall_score >= AUTO_SHORTLIST_SCORE_THRESHOLD:
+            target = ApplicationStatus.SHORTLISTED
+            note = "AI resume screening completed: shortlisted for recruiter review."
+            if application.status != target:
+                record_status_transition(
+                    db,
+                    application=application,
+                    to_status=target,
+                    changed_by_user_id=None,
+                    note=note,
+                )
+            create_notification(
+                db,
+                recipient_user_id=application.candidate_user_id,
+                event_type=NotificationEventType.APPLICATION_STATUS_CHANGED,
+                title="Shortlisted by AI screening",
+                message=f"Your resume passed AI screening for '{application.job.title}' and was forwarded to the recruiter.",
+                entity_type="application",
+                entity_id=application.id,
+            )
+            create_notification(
+                db,
+                recipient_user_id=application.job.recruiter_user_id,
+                event_type=NotificationEventType.APPLICATION_STATUS_CHANGED,
+                title="AI screening shortlisted a candidate",
+                message=f"A candidate passed AI resume screening for '{application.job.title}' and is ready for review.",
+                entity_type="application",
+                entity_id=application.id,
+            )
+        else:
+            target = ApplicationStatus.SCREENING
+            note = "AI resume screening completed: additional matching skills recommended. You can update your resume to re-evaluate."
+            if application.status != target:
+                record_status_transition(
+                    db,
+                    application=application,
+                    to_status=target,
+                    changed_by_user_id=None,
+                    note=note,
+                )
+            create_notification(
+                db,
+                recipient_user_id=application.candidate_user_id,
+                event_type=NotificationEventType.APPLICATION_STATUS_CHANGED,
+                title="AI screening review complete",
+                message=f"AI reviewed your resume for '{application.job.title}'. Check missing skills and update your resume to re-evaluate.",
+                entity_type="application",
+                entity_id=application.id,
+            )
+
+        db.commit()
+    except Exception as exc:  # pragma: no cover - defensive background guard
+        db.rollback()
+        log.warning("Auto-screening background error (%s).", type(exc).__name__)
+    finally:
+        db.close()
