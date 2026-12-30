@@ -893,3 +893,66 @@ def list_submission_evaluations(
         .all()
     )
     return [ProjectEvaluationResponse.model_validate(e) for e in rows], total
+
+
+def auto_generate_project_for_job(
+    db: Session,
+    recruiter: User,
+    payload: "ProjectAutoGenerateRequest",
+    settings: Settings,
+) -> tuple[ProjectAssignmentResponse, str, str, int]:
+    """Generate a take-home project assignment & rubric from a job title using AI."""
+    from app.services.ai.generator import generate_project_spec_from_job
+
+    job = get_job_owned_by_recruiter(db, payload.job_id, recruiter)
+    effective_title = payload.job_title or job.title
+    provider, model_name, gen_title, gen_desc, gen_reqs, gen_criteria = (
+        generate_project_spec_from_job(
+            settings,
+            job_title=effective_title,
+            job_description=job.description,
+            required_skills=list(job.required_skills or []),
+            difficulty=payload.difficulty,
+        )
+    )
+
+    project = create_project_assignment(
+        db,
+        recruiter,
+        ProjectAssignmentCreate(
+            job_id=job.id,
+            title=gen_title,
+            description=gen_desc,
+            requirements=gen_reqs,
+            evaluation_criteria=gen_criteria,
+            is_published=True,
+        ),
+    )
+
+    assigned_count = 0
+    if payload.assign_to_shortlisted:
+        eligible_apps = db.execute(
+            select(JobApplication.id).where(
+                JobApplication.job_id == job.id,
+                JobApplication.status.in_(
+                    {
+                        ApplicationStatus.SHORTLISTED,
+                        ApplicationStatus.ASSESSMENT,
+                        ApplicationStatus.PROJECT_EVALUATION,
+                    }
+                ),
+            )
+        ).scalars().all()
+        for app_id in eligible_apps:
+            try:
+                assign_project_to_candidate(
+                    db,
+                    recruiter,
+                    project.id,
+                    AssignProjectRequest(application_id=app_id),
+                )
+                assigned_count += 1
+            except ConflictError:
+                continue
+
+    return get_recruiter_project(db, recruiter, project.id), provider, model_name, assigned_count

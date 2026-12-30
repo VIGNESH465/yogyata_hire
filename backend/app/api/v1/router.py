@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     auth,
     health,
     hiring,
+    interviews,
     jobs,
     notifications,
     offers,
@@ -30,6 +31,7 @@ api_v1_router.include_router(applications.router)
 api_v1_router.include_router(screening.router)
 api_v1_router.include_router(assessments.router)
 api_v1_router.include_router(projects.router)
+api_v1_router.include_router(interviews.router)
 api_v1_router.include_router(hiring.router)
 api_v1_router.include_router(offers.router)
 api_v1_router.include_router(onboarding.router)

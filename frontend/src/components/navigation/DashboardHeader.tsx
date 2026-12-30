@@ -9,6 +9,12 @@ interface DashboardHeaderProps {
   onOpenMobileMenu: () => void;
 }
 
+const PORTAL_LABELS: Record<UserRole, string> = {
+  candidate: 'Candidate Portal',
+  recruiter: 'Recruiter Portal',
+  admin: 'Admin Portal',
+};
+
 export function DashboardHeader({ role, pageTitle, onOpenMobileMenu }: DashboardHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-brand-100 bg-white/90 backdrop-blur-md">
@@ -24,7 +30,7 @@ export function DashboardHeader({ role, pageTitle, onOpenMobileMenu }: Dashboard
           </button>
           <div className="min-w-0">
             <p className="hidden text-[11px] font-bold uppercase tracking-wider text-brand-600 sm:block">
-              {role === 'recruiter' ? 'Recruiter Portal' : 'Candidate Portal'}
+              {PORTAL_LABELS[role]}
             </p>
             <h1 className="truncate font-display text-lg font-extrabold text-brand-900 sm:text-xl">
               {pageTitle}

@@ -1,21 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, Settings, User, ArrowLeftRight } from 'lucide-react';
+import { ChevronDown, LogOut, User, ArrowLeftRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useAppData } from '../../context/AppDataContext';
 import { UserRole } from '../../types';
 import { getInitials } from '../../utils/format';
 
 export function ProfileDropdown({ role }: { role: UserRole }) {
-  const { logout } = useAuth();
-  const { candidateProfile, recruiterProfile } = useAppData();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
 
-  const name = role === 'recruiter' ? recruiterProfile.name : candidateProfile.name;
-  const sub = role === 'recruiter' ? recruiterProfile.roleTitle : candidateProfile.headline;
-  const email = role === 'recruiter' ? recruiterProfile.email : candidateProfile.email;
+  const name = user?.name || 'User';
+  const email = user?.email || '';
+  const sub = user?.title || role;
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
@@ -25,8 +23,8 @@ export function ProfileDropdown({ role }: { role: UserRole }) {
     return () => document.removeEventListener('mousedown', onOutside);
   }, []);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setOpen(false);
     navigate('/login');
   };
@@ -67,16 +65,7 @@ export function ProfileDropdown({ role }: { role: UserRole }) {
             className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-brand-900/85 hover:bg-brand-50 hover:text-brand-700"
           >
             <User className="h-4 w-4" />
-            Profile &amp; Settings
-          </Link>
-          <Link
-            role="menuitem"
-            to={`/${role}/profile`}
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-brand-900/85 hover:bg-brand-50 hover:text-brand-700"
-          >
-            <Settings className="h-4 w-4" />
-            Account Preferences
+            {role === 'admin' ? 'Account Security' : 'Profile & Settings'}
           </Link>
           <Link
             role="menuitem"

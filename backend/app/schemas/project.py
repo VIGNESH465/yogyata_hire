@@ -353,3 +353,22 @@ class ProjectCandidateAssignmentResponse(BaseModel):
     submissions: list[ProjectSubmissionResponse] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
+
+
+class ProjectAutoGenerateRequest(BaseModel):
+    job_id: UUID
+    job_title: str | None = Field(default=None, min_length=2, max_length=200)
+    difficulty: str = Field(default="intermediate", pattern="^(entry|intermediate|senior)$")
+    assign_to_shortlisted: bool = True
+
+    @field_validator("job_title", mode="before")
+    @classmethod
+    def _clean_job_title(cls, value: object) -> object:
+        return _strip_optional_str(value)
+
+
+class ProjectAutoGenerateResponse(BaseModel):
+    project: ProjectAssignmentResponse
+    provider: str
+    model_name: str
+    assigned_count: int = 0

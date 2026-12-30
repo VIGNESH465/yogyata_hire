@@ -1,73 +1,100 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AuthUser, UserRole } from '../types';
-import { mockLogin, type LoginPayload } from '../services/mockAuthService';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AuthUser } from '../types';
+import type { UserResponse } from '../types/api';
+import { clearAuthTokens, getAccessToken, setSessionExpiredHandler } from '../services/api';
+import { authService } from '../services/authService';
 
-const STORAGE_KEY = 'yogyata_demo_user';
+interface LoginPayload {
+  email: string;
+  password: string;
+}
 
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   login: (payload: LoginPayload) => Promise<AuthUser>;
-  logout: () => void;
-  demoSignInAs: (role: UserRole) => void;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<AuthUser | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-function readStoredUser(): AuthUser | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as AuthUser;
-  } catch {
-    return null;
-  }
+function mapBackendUser(u: UserResponse): AuthUser {
+  return {
+    id: u.id,
+    name: u.full_name,
+    email: u.email,
+    role: u.role,
+    title:
+      u.role === 'admin'
+        ? 'Platform Administrator'
+        : u.role === 'recruiter'
+          ? u.recruiter_profile?.job_title || 'Recruiter'
+          : u.candidate_profile?.headline || 'Candidate',
+    company: u.recruiter_profile?.company_name,
+    accountStatus: u.account_status,
+    approvalStatus: u.approval_status,
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    try {
-      if (user) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-      } else {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage quota issues in demo mode
+    setSessionExpiredHandler(() => {
+      setUser(null);
+    });
+    return () => setSessionExpiredHandler(null);
+  }, []);
+
+  const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
+    const token = getAccessToken();
+    if (!token) {
+      setUser(null);
+      return null;
     }
-  }, [user]);
-
-  const login = useCallback(async (payload: LoginPayload) => {
-    const authenticated = await mockLogin(payload);
-    setUser(authenticated);
-    return authenticated;
+    try {
+      const me = await authService.getMe();
+      const mapped = mapBackendUser(me);
+      setUser(mapped);
+      return mapped;
+    } catch {
+      clearAuthTokens();
+      setUser(null);
+      return null;
+    }
   }, []);
 
-  const logout = useCallback(() => {
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      await refreshUser();
+      if (active) setIsLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [refreshUser]);
+
+  const login = useCallback(async (payload: LoginPayload): Promise<AuthUser> => {
+    const res = await authService.login(payload.email, payload.password);
+    const mapped = mapBackendUser(res.user);
+    setUser(mapped);
+    return mapped;
+  }, []);
+
+  const logout = useCallback(async () => {
+    await authService.logout();
     setUser(null);
-  }, []);
-
-  const demoSignInAs = useCallback((role: UserRole) => {
-    setUser(
-      role === 'recruiter'
-        ? {
-            id: 'rec-1',
-            name: 'Priya Menon',
-            email: 'priya.menon@nimbuslabs.in',
-            role: 'recruiter',
-            title: 'Talent Acquisition Lead',
-            company: 'Nimbus Labs',
-          }
-        : {
-            id: 'cand-1',
-            name: 'Aarav Nair',
-            email: 'aarav.nair@example.com',
-            role: 'candidate',
-            title: 'Frontend Developer Candidate',
-          },
-    );
   }, []);
 
   return (
@@ -75,9 +102,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         isAuthenticated: Boolean(user),
+        isLoading,
         login,
         logout,
-        demoSignInAs,
+        refreshUser,
       }}
     >
       {children}

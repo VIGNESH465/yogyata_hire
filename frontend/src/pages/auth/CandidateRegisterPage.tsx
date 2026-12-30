@@ -3,9 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2, ArrowLeft, AlertCircle } from 'lucide-react';
 import { AuthLayout } from '../../layouts/AuthLayout';
-import { mockCandidateRegister } from '../../services/mockAuthService';
+import { authService } from '../../services/authService';
 
 const schema = z
   .object({
@@ -25,6 +25,7 @@ export function CandidateRegisterPage() {
   const [params] = useSearchParams();
   const [showPw, setShowPw] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [serverError, setServerError] = useState('');
 
   const {
     register,
@@ -36,12 +37,18 @@ export function CandidateRegisterPage() {
   });
 
   const onSubmit = handleSubmit(async (values) => {
-    const res = await mockCandidateRegister({
-      name: values.name,
-      email: values.email,
-      password: values.password,
-    });
-    setSuccessMessage(res.message);
+    setServerError('');
+    try {
+      await authService.register({
+        full_name: values.name,
+        email: values.email,
+        password: values.password,
+        role: 'candidate',
+      });
+      setSuccessMessage('Your candidate account has been created. You can now sign in.');
+    } catch (err) {
+      setServerError((err as Error).message || 'Registration failed. Please try again.');
+    }
   });
 
   return (
@@ -51,23 +58,18 @@ export function CandidateRegisterPage() {
         Back to login
       </Link>
       <h1 className="font-display text-2xl font-extrabold text-brand-900 sm:text-3xl">
-        Create candidate account
+        Create your candidate account
       </h1>
       <p className="mt-2 text-sm text-brand-900/65">
-        Discover open roles, track applications, submit practical projects, and view evaluation reports.
+        Register to browse open jobs, upload your resume, complete assessments, and track offers.
       </p>
 
       {successMessage ? (
-        <div role="status" className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-            <div>
-              <h2 className="text-sm font-bold text-emerald-950">Registration submitted (Demo)</h2>
-              <p className="mt-1 text-sm text-emerald-800">{successMessage}</p>
-            </div>
-          </div>
-          <Link to="/login" className="btn mt-5 w-full">
-            Go to login
+        <div role="status" className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900">
+          <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+          <p className="mt-2 text-sm font-semibold">{successMessage}</p>
+          <Link to="/login" className="btn mt-4 w-full">
+            Continue to sign in
           </Link>
         </div>
       ) : (
@@ -77,24 +79,22 @@ export function CandidateRegisterPage() {
               Full name
             </label>
             <input id="cand-name" {...register('name')} className="input" placeholder="Your full name" />
-            {errors.name && <p className="mt-1 text-xs font-medium text-rose-600">{errors.name.message}</p>}
+            {errors.name && <p role="alert" className="mt-1 text-xs text-rose-600">{errors.name.message}</p>}
           </div>
-
           <div>
             <label htmlFor="cand-email" className="mb-1.5 block text-sm font-semibold text-brand-900">
               Email address
             </label>
             <input id="cand-email" type="email" {...register('email')} className="input" placeholder="you@example.com" />
-            {errors.email && <p className="mt-1 text-xs font-medium text-rose-600">{errors.email.message}</p>}
+            {errors.email && <p role="alert" className="mt-1 text-xs text-rose-600">{errors.email.message}</p>}
           </div>
-
           <div>
-            <label htmlFor="cand-pw" className="mb-1.5 block text-sm font-semibold text-brand-900">
+            <label htmlFor="cand-password" className="mb-1.5 block text-sm font-semibold text-brand-900">
               Password
             </label>
             <div className="relative">
               <input
-                id="cand-pw"
+                id="cand-password"
                 type={showPw ? 'text' : 'password'}
                 {...register('password')}
                 className="input pr-11"
@@ -102,42 +102,39 @@ export function CandidateRegisterPage() {
               />
               <button
                 type="button"
-                onClick={() => setShowPw((p) => !p)}
+                onClick={() => setShowPw((prev) => !prev)}
                 aria-label={showPw ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-brand-900/45 hover:text-brand-900"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-brand-900/45 hover:text-brand-900"
               >
                 {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            {errors.password && <p className="mt-1 text-xs font-medium text-rose-600">{errors.password.message}</p>}
+            {errors.password && <p role="alert" className="mt-1 text-xs text-rose-600">{errors.password.message}</p>}
           </div>
-
           <div>
-            <label htmlFor="cand-cpw" className="mb-1.5 block text-sm font-semibold text-brand-900">
+            <label htmlFor="cand-confirm" className="mb-1.5 block text-sm font-semibold text-brand-900">
               Confirm password
             </label>
             <input
-              id="cand-cpw"
+              id="cand-confirm"
               type={showPw ? 'text' : 'password'}
               {...register('confirmPassword')}
               className="input"
-              placeholder="Re-enter password"
+              placeholder="Re-enter your password"
             />
             {errors.confirmPassword && (
-              <p className="mt-1 text-xs font-medium text-rose-600">{errors.confirmPassword.message}</p>
+              <p role="alert" className="mt-1 text-xs text-rose-600">{errors.confirmPassword.message}</p>
             )}
           </div>
-
+          {serverError && (
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{serverError}</span>
+            </div>
+          )}
           <button type="submit" disabled={isSubmitting} className="btn w-full py-3">
             {isSubmitting ? 'Creating account…' : 'Create candidate account'}
           </button>
-
-          <p className="pt-2 text-center text-sm text-brand-900/65">
-            Are you hiring?{' '}
-            <Link to="/register/recruiter" className="link">
-              Request recruiter access
-            </Link>
-          </p>
         </form>
       )}
     </AuthLayout>

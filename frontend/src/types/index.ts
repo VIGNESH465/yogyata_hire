@@ -1,4 +1,4 @@
-export type UserRole = 'candidate' | 'recruiter';
+export type UserRole = 'candidate' | 'recruiter' | 'admin';
 
 export interface AuthUser {
   id: string;
@@ -7,6 +7,8 @@ export interface AuthUser {
   role: UserRole;
   title: string;
   company?: string;
+  accountStatus?: 'active' | 'inactive' | 'suspended';
+  approvalStatus?: 'pending' | 'approved' | 'rejected' | null;
 }
 
 export type JobStatus = 'Published' | 'Paused' | 'Draft' | 'Closed';

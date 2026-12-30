@@ -140,6 +140,15 @@ export function PublicNavbar() {
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <Link
+            to="/admin/dashboard"
+            className={cn(
+              'hidden rounded-xl px-3 py-2 text-sm font-semibold text-brand-900/70 transition-colors hover:bg-brand-50 hover:text-brand-700 md:inline-flex',
+              FOCUS_RING,
+            )}
+          >
+            Admin
+          </Link>
+          <Link
             to="/login"
             className={cn(
               'hidden rounded-xl px-4 py-2 text-sm font-semibold text-brand-900 transition-colors hover:bg-brand-50 hover:text-brand-700 sm:inline-flex',
@@ -230,6 +239,13 @@ export function PublicNavbar() {
               className="btn w-full justify-center py-3"
             >
               Get started
+            </Link>
+            <Link
+              to="/admin/dashboard"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl py-2 text-center text-xs font-semibold text-brand-900/65 hover:bg-brand-50 hover:text-brand-700"
+            >
+              Admin portal sign in
             </Link>
           </div>
         </div>

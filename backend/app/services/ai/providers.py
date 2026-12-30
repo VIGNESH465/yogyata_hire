@@ -6,6 +6,9 @@ import ipaddress
 import json
 import logging
 import re
+import ssl
+import sys
+from functools import lru_cache
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -42,6 +45,32 @@ def _validate_model_name(model_name: str, provider: str) -> str:
 
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f]")
 _BLOCKED_METADATA_HOSTS: frozenset[str] = frozenset({"metadata.goog", "metadata.google.internal"})
+_SERVER_AUTH_OID = "1.3.6.1.5.5.7.3.1"
+
+
+@lru_cache(maxsize=1)
+def _build_httpx_verify() -> ssl.SSLContext | bool:
+    """Return a TLS verification context trusting OS root CAs on Windows.
+
+    Keeps full certificate chain and hostname verification enabled while
+    allowing locally installed system root certificates (e.g., corporate or
+    antivirus TLS scanning roots) to validate in Windows environments.
+    """
+    if sys.platform != "win32" or not hasattr(ssl, "enum_certificates"):
+        return True
+    ctx = ssl.create_default_context()
+    for cert_bytes, encoding, trust in ssl.enum_certificates("ROOT"):
+        if encoding != "x509_asn":
+            continue
+        if trust is not True and (
+            not isinstance(trust, set) or _SERVER_AUTH_OID not in trust
+        ):
+            continue
+        try:
+            ctx.load_verify_locations(cadata=ssl.DER_cert_to_PEM_cert(cert_bytes))
+        except ssl.SSLError:
+            continue
+    return ctx
 
 
 def _is_blocked_mapped_ipv4(raw_host: str) -> bool:
@@ -231,7 +260,7 @@ def call_llm_json(
                     {"role": "user", "content": user_prompt},
                 ],
             }
-            with httpx.Client(timeout=timeout) as client:
+            with httpx.Client(timeout=timeout, verify=_build_httpx_verify()) as client:
                 response = client.post(url, headers=headers, json=body)
             response.raise_for_status()
             data = response.json()
@@ -266,7 +295,7 @@ def call_llm_json(
                 "responseMimeType": "application/json",
             },
         }
-        with httpx.Client(timeout=timeout) as client:
+        with httpx.Client(timeout=timeout, verify=_build_httpx_verify()) as client:
             response = client.post(url, headers=headers, json=body)
         response.raise_for_status()
         data = response.json()

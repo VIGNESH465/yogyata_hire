@@ -3,12 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, ArrowRight, User, Briefcase, AlertCircle, Info } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { UserRole } from '../../types';
-import { cn } from '../../utils/cn';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address.'),
@@ -20,93 +18,53 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { login, demoSignInAs } = useAuth();
+  const { login } = useAuth();
   const { showToast } = useToast();
+  const isAdminIntent = (location.state as { role?: string } | null)?.role === 'admin';
 
-  const initialRole = (location.state as { role?: UserRole } | null)?.role ?? 'candidate';
-  const [role, setRole] = useState<UserRole>(initialRole);
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState('');
 
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: role === 'recruiter' ? 'priya.menon@nimbuslabs.in' : 'aarav.nair@example.com',
-      password: '',
-    },
+    defaultValues: { email: '', password: '' },
   });
-
-  const switchRole = (next: UserRole) => {
-    setRole(next);
-    setServerError('');
-    setValue('email', next === 'recruiter' ? 'priya.menon@nimbuslabs.in' : 'aarav.nair@example.com');
-  };
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError('');
     try {
-      const user = await login({ ...values, role });
-      showToast(`Welcome back, ${user.name}`, 'success', `Signed in to the ${user.role} portal.`);
-      navigate(`/${user.role}/dashboard`, { replace: true });
+      const user = await login({ email: values.email, password: values.password });
+      showToast(`Welcome back, ${user.name}`, 'success', `Signed in as ${user.role}.`);
+      if (user.role === 'recruiter' && user.approvalStatus === 'pending') {
+        navigate('/recruiter/profile', { replace: true });
+      } else {
+        navigate(`/${user.role}/dashboard`, { replace: true });
+      }
     } catch (err) {
-      setServerError((err as Error).message);
+      setServerError((err as Error).message || 'Unable to sign in. Please check your credentials.');
     }
   });
-
-  const handleQuickDemo = (targetRole: UserRole) => {
-    demoSignInAs(targetRole);
-    showToast('Demo session started', 'info', `Viewing ${targetRole} portal with sample data.`);
-    navigate(`/${targetRole}/dashboard`);
-  };
 
   return (
     <AuthLayout>
       <div>
         <h1 className="font-display text-2xl font-extrabold text-brand-900 sm:text-3xl">
-          Sign in to Yogyata
+          {isAdminIntent ? 'Admin portal sign in' : 'Sign in to Yogyata'}
         </h1>
         <p className="mt-2 text-sm text-brand-900/65">
-          Choose your role to enter the separate candidate or recruiter workspace.
+          {isAdminIntent
+            ? 'Sign in with your administrator credentials to manage recruiter approvals and platform users.'
+            : 'Sign in with your Candidate, Recruiter, or Administrator account. Your workspace is determined automatically by your verified role.'}
         </p>
-
-        {/* Role Selector */}
-        <div
-          role="group"
-          aria-label="Select portal role"
-          className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-brand-100 bg-brand-50 p-1.5"
-        >
-          {(['candidate', 'recruiter'] as UserRole[]).map((r) => {
-            const active = role === r;
-            const Icon = r === 'candidate' ? User : Briefcase;
-            return (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={active}
-                onClick={() => switchRole(r)}
-                className={cn(
-                  'flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold capitalize transition-all',
-                  active
-                    ? 'bg-white text-brand-700 shadow-sm'
-                    : 'text-brand-900/60 hover:text-brand-900',
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {r}
-              </button>
-            );
-          })}
-        </div>
 
         <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
           <div>
             <label htmlFor="login-email" className="mb-1.5 block text-sm font-semibold text-brand-900">
-              {role === 'recruiter' ? 'Work email' : 'Email address'}
+              Email address
             </label>
             <input
               id="login-email"
@@ -139,7 +97,7 @@ export function LoginPage() {
                 autoComplete="current-password"
                 {...register('password')}
                 className="input pr-11"
-                placeholder="Enter any password for demo"
+                placeholder="Enter your password"
               />
               <button
                 type="button"
@@ -168,38 +126,16 @@ export function LoginPage() {
           )}
 
           <button type="submit" disabled={isSubmitting} className="btn w-full py-3">
-            {isSubmitting ? 'Signing in…' : `Sign in as ${role}`}
+            {isSubmitting ? 'Signing in…' : 'Sign in'}
             {!isSubmitting && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
 
-        {/* Demo Preview Note */}
-        <div className="mt-5 rounded-2xl border border-brand-100 bg-brand-50/70 p-4">
-          <div className="flex items-start gap-2.5 text-xs text-brand-900/75">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-            <div>
-              <p className="font-semibold text-brand-900">Quick demo access</p>
-              <p className="mt-0.5">
-                Mock authentication is active. Jump directly into either portal to evaluate the workflows (use password <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px]">wrongpass</code> to test error state).
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('candidate')}
-              className="btn-secondary py-2 text-xs"
-            >
-              Candidate Demo
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('recruiter')}
-              className="btn-secondary py-2 text-xs"
-            >
-              Recruiter Demo
-            </button>
-          </div>
+        <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-brand-100 bg-brand-50/70 p-4 text-xs text-brand-900/75">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+          <p>
+            Administrator accounts cannot be created through public registration. Recruiter accounts remain pending until approved by an administrator.
+          </p>
         </div>
 
         <div className="mt-6 space-y-2 border-t border-brand-100 pt-5 text-center text-sm text-brand-900/65">

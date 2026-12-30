@@ -1,438 +1,330 @@
-import { useState, type FormEvent } from 'react';
-import {
-  PlusCircle,
-  Calendar,
-  Users,
-  CheckCircle2,
-  Pencil,
-  CalendarPlus,
-  Lock,
-  RotateCcw,
-} from 'lucide-react';
-import { useAppData } from '../../context/AppDataContext';
+import { useCallback, useEffect, useState } from 'react';
+import { Plus, Sparkles, Trash2 } from 'lucide-react';
+import { jobService } from '../../services/jobService';
+import { applicationService } from '../../services/applicationService';
+import { assessmentService } from '../../services/assessmentService';
+import type {
+  ApplicationResponse,
+  AssessmentRecruiterResponse,
+  AssignmentRecruiterResponse,
+  JobResponse,
+  QuestionType,
+} from '../../types/api';
 import { useToast } from '../../context/ToastContext';
 import { PageHeader } from '../../components/common/PageHeader';
+import { LoadingState } from '../../components/common/LoadingState';
+import { ErrorState } from '../../components/common/ErrorState';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { Modal } from '../../components/common/Modal';
-import { ConfirmDialog } from '../../components/common/ConfirmDialog';
-import { formatDate } from '../../utils/format';
-import { getDeadlineInfo, parseDateValue, startOfDay } from '../../utils/dates';
-import { Assessment } from '../../types';
-
-function toDateInput(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function extendDate(value: string, days: number): string {
-  const today = startOfDay(new Date());
-  const current = parseDateValue(value);
-  const base = current && startOfDay(current).getTime() >= today.getTime() ? startOfDay(current) : today;
-  const next = new Date(base);
-  next.setDate(next.getDate() + days);
-  return toDateInput(next);
-}
-
-const DEFAULT_DURATION = '4–6 hours';
-const DEFAULT_DELIVERABLES = 'Single .zip archive excluding dependencies\nREADME.md with setup instructions';
 
 export function AssessmentManagementPage() {
-  const { assessments, jobs, applications, createAssessment, updateAssessment } = useAppData();
   const { showToast } = useToast();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [confirmClose, setConfirmClose] = useState<Assessment | null>(null);
+  const [jobs, setJobs] = useState<JobResponse[]>([]);
+  const [assessments, setAssessments] = useState<AssessmentRecruiterResponse[]>([]);
+  const [applicantsByJob, setApplicantsByJob] = useState<Record<string, ApplicationResponse[]>>({});
+  const [resultsByAsm, setResultsByAsm] = useState<Record<string, AssignmentRecruiterResponse[]>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const [title, setTitle] = useState('');
-  const [jobId, setJobId] = useState(jobs[0]?.id ?? 'job-1');
-  const [dueDate, setDueDate] = useState('2027-01-25');
-  const [duration, setDuration] = useState(DEFAULT_DURATION);
-  const [description, setDescription] = useState('');
-  const [instructionsText, setInstructionsText] = useState('');
-  const [deliverablesText, setDeliverablesText] = useState(DEFAULT_DELIVERABLES);
-  const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
-  const [formError, setFormError] = useState('');
+  const [newAsm, setNewAsm] = useState({ job_id: '', title: '', description: '', duration_minutes: '30', passing_score: '60' });
+  const [aiForm, setAiForm] = useState({
+    job_id: '',
+    job_title: '',
+    difficulty: 'intermediate' as 'entry' | 'intermediate' | 'senior',
+    question_count: '5',
+    assign_to_shortlisted: true,
+  });
+  const [generating, setGenerating] = useState(false);
+  const [newQ, setNewQ] = useState<Record<string, { type: QuestionType; prompt: string; options: string; correct: string; points: string }>>({});
+  const [assignApp, setAssignApp] = useState<Record<string, string>>({});
 
-  const openCreate = () => {
-    setEditingId(null);
-    setTitle('');
-    setJobId(jobs[0]?.id ?? 'job-1');
-    setDueDate('2027-01-25');
-    setDuration(DEFAULT_DURATION);
-    setDescription('');
-    setInstructionsText('');
-    setDeliverablesText(DEFAULT_DELIVERABLES);
-    setSelectedCandidates([]);
-    setFormError('');
-    setModalOpen(true);
-  };
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [jRes, aRes] = await Promise.all([
+        jobService.listMyJobs({ page_size: 50 }),
+        assessmentService.listRecruiter({ page_size: 50 }),
+      ]);
+      setJobs(jRes.items);
+      setAssessments(aRes.items);
+      if (jRes.items[0] && !newAsm.job_id) {
+        setNewAsm((p) => ({ ...p, job_id: jRes.items[0].id }));
+        setAiForm((p) => ({ ...p, job_id: jRes.items[0].id, job_title: jRes.items[0].title }));
+      }
 
-  const openEdit = (assessment: Assessment) => {
-    setEditingId(assessment.id);
-    setTitle(assessment.title);
-    setJobId(assessment.jobId);
-    setDueDate(assessment.dueDate);
-    setDuration(assessment.durationEstimate);
-    setDescription(assessment.description);
-    setInstructionsText(assessment.instructions.join('\n'));
-    setDeliverablesText(assessment.deliverables.join('\n'));
-    setSelectedCandidates(assessment.assignedCandidateIds);
-    setFormError('');
-    setModalOpen(true);
-  };
-
-  const splitLines = (value: string) =>
-    value
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean);
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !description.trim() || !dueDate) {
-      setFormError('Enter a title, description, and deadline.');
-      return;
-    }
-    const payload = {
-      jobId,
-      title: title.trim(),
-      description: description.trim(),
-      instructions: splitLines(instructionsText),
-      deliverables: splitLines(deliverablesText).length
-        ? splitLines(deliverablesText)
-        : splitLines(DEFAULT_DELIVERABLES),
-      dueDate,
-      durationEstimate: duration.trim() || DEFAULT_DURATION,
-      assignedCandidateIds: selectedCandidates,
-    };
-
-    if (editingId) {
-      updateAssessment(editingId, payload);
-      showToast('Assessment updated', 'success', `${payload.title} saved with deadline ${formatDate(dueDate)}.`);
-    } else {
-      createAssessment(payload);
-      showToast(
-        'Assessment created',
-        'success',
-        `${payload.title} assigned to ${selectedCandidates.length} candidate(s).`,
+      const appsMap: Record<string, ApplicationResponse[]> = {};
+      await Promise.all(
+        jRes.items.map(async (j) => {
+          const apps = await applicationService.listJobApplicants(j.id, { screened_only: true, page_size: 50 }).catch(() => ({ items: [] }));
+          appsMap[j.id] = apps.items;
+        }),
       );
+      setApplicantsByJob(appsMap);
+
+      const resMap: Record<string, AssignmentRecruiterResponse[]> = {};
+      await Promise.all(
+        aRes.items.map(async (a) => {
+          const r = await assessmentService.listResults(a.id, { page_size: 50 }).catch(() => ({ items: [] }));
+          resMap[a.id] = r.items;
+        }),
+      );
+      setResultsByAsm(resMap);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
     }
-    setModalOpen(false);
+  }, [newAsm.job_id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await assessmentService.create({
+        job_id: newAsm.job_id,
+        title: newAsm.title,
+        description: newAsm.description || undefined,
+        duration_minutes: Number(newAsm.duration_minutes) || 30,
+        passing_score: Number(newAsm.passing_score) || 60,
+        is_published: true,
+      });
+      setNewAsm((p) => ({ ...p, title: '', description: '' }));
+      showToast('Assessment created', 'success');
+      await load();
+    } catch (err) {
+      showToast((err as Error).message, 'error');
+    }
   };
 
-  const toggleCandidate = (id: string) => {
-    setSelectedCandidates((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+  const handleAutoGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aiForm.job_id) return;
+    setGenerating(true);
+    try {
+      const res = await assessmentService.autoGenerate({
+        job_id: aiForm.job_id,
+        job_title: aiForm.job_title.trim() || undefined,
+        difficulty: aiForm.difficulty,
+        question_count: Number(aiForm.question_count) || 5,
+        assign_to_shortlisted: aiForm.assign_to_shortlisted,
+      });
+      showToast(
+        'Assessment generated!',
+        'success',
+        `Created ${res.assessment.questions.length} questions via ${res.model_name}${res.assigned_count > 0 ? ` and assigned to ${res.assigned_count} shortlisted candidate(s)` : ''}.`,
+      );
+      await load();
+    } catch (err) {
+      showToast((err as Error).message || 'Could not auto-generate assessment.', 'error');
+    } finally {
+      setGenerating(false);
+    }
   };
 
-  const handleExtend = (assessment: Assessment, days: number) => {
-    const nextDue = extendDate(assessment.dueDate, days);
-    updateAssessment(assessment.id, { dueDate: nextDue });
-    showToast('Deadline extended', 'success', `${assessment.title} is now due ${formatDate(nextDue)}.`);
-  };
-
-  const setStatus = (assessment: Assessment, status: Assessment['status']) => {
-    updateAssessment(assessment.id, { status });
-    showToast(
-      status === 'Closed' ? 'Assessment closed' : 'Assessment reopened',
-      'success',
-      `${assessment.title} is now ${status}.`,
-    );
-    setConfirmClose(null);
-  };
+  if (loading) return <LoadingState label="Loading assessments..." />;
+  if (error) return <ErrorState message={error} onRetry={load} />;
 
   return (
-    <div>
-      <PageHeader
-        title="Assessment Management"
-        subtitle="Create and edit practical project assignments, manage deadlines, and assign candidates."
-        actions={
-          <button type="button" onClick={openCreate} className="btn">
-            <PlusCircle className="h-4 w-4" />
-            Create Assessment
-          </button>
-        }
-      />
+    <div className="space-y-6">
+      <PageHeader title="Assessment Management" subtitle="Enter a job title to automatically generate quiz questions with Gemini AI, or create manually below." />
 
-      {assessments.length === 0 ? (
-        <div className="yg-card p-8 text-center text-sm text-brand-900/60">
-          No assessments yet. Create one to assign practical work to candidates.
+      <form onSubmit={handleAutoGenerate} className="yg-card space-y-3 border-brand-200 bg-brand-50/40 p-6">
+        <div className="flex items-center gap-2 text-sm font-bold text-brand-900">
+          <Sparkles className="h-4 w-4 text-brand-600" />
+          Auto-generate assessment questions from Job Title (AI)
         </div>
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {assessments.map((asm) => {
-            const job = jobs.find((j) => j.id === asm.jobId);
-            const deadline = getDeadlineInfo(asm.dueDate);
-            const isClosed = asm.status === 'Closed';
-            return (
-              <article key={asm.id} className="yg-card flex flex-col gap-4 p-6">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="text-xs font-bold uppercase tracking-wider text-brand-600">
-                      {job?.title ?? 'Role'}
-                    </span>
-                    <h3 className="mt-1 font-display text-lg font-extrabold text-brand-900">
-                      {asm.title}
-                    </h3>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                    <StatusBadge status={asm.status} />
-                    {!isClosed && deadline.state !== 'None' && (
-                      <StatusBadge status={deadline.shortLabel} />
-                    )}
-                  </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <select
+            required
+            className="input"
+            value={aiForm.job_id}
+            onChange={(e) => {
+              const selected = jobs.find((j) => j.id === e.target.value);
+              setAiForm((p) => ({ ...p, job_id: e.target.value, job_title: selected?.title ?? p.job_title }));
+            }}
+          >
+            {jobs.length === 0 && <option value="">Create a job first</option>}
+            {jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
+          </select>
+          <input
+            required
+            className="input lg:col-span-2"
+            placeholder="Job title (AI generates tailored questions)"
+            value={aiForm.job_title}
+            onChange={(e) => setAiForm((p) => ({ ...p, job_title: e.target.value }))}
+          />
+          <select
+            className="input"
+            value={aiForm.difficulty}
+            onChange={(e) => setAiForm((p) => ({ ...p, difficulty: e.target.value as 'entry' | 'intermediate' | 'senior' }))}
+          >
+            <option value="entry">Entry</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="senior">Senior</option>
+          </select>
+          <input
+            type="number"
+            min={2}
+            max={10}
+            className="input"
+            placeholder="Questions"
+            value={aiForm.question_count}
+            onChange={(e) => setAiForm((p) => ({ ...p, question_count: e.target.value }))}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-xs font-medium text-brand-900/80">
+            <input
+              type="checkbox"
+              checked={aiForm.assign_to_shortlisted}
+              onChange={(e) => setAiForm((p) => ({ ...p, assign_to_shortlisted: e.target.checked }))}
+            />
+            Automatically assign to AI-shortlisted candidates for this job
+          </label>
+          <button type="submit" disabled={generating || !aiForm.job_id} className="btn text-xs">
+            <Sparkles className="h-4 w-4" />
+            {generating ? 'Generating with AI…' : 'Generate & Publish'}
+          </button>
+        </div>
+      </form>
+
+      <form onSubmit={handleCreate} className="yg-card grid gap-3 p-6 sm:grid-cols-2 lg:grid-cols-5">
+        <select required className="input" value={newAsm.job_id} onChange={(e) => setNewAsm({ ...newAsm, job_id: e.target.value })}>
+          {jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
+        </select>
+        <input required className="input lg:col-span-2" placeholder="Assessment title" value={newAsm.title} onChange={(e) => setNewAsm({ ...newAsm, title: e.target.value })} />
+        <input type="number" min={1} className="input" placeholder="Duration (min)" value={newAsm.duration_minutes} onChange={(e) => setNewAsm({ ...newAsm, duration_minutes: e.target.value })} />
+        <button type="submit" className="btn text-xs"><Plus className="h-4 w-4" /> Create</button>
+      </form>
+
+      <div className="space-y-5">
+        {assessments.map((asm) => {
+          const qForm = newQ[asm.id] ?? { type: 'single_choice', prompt: '', options: '', correct: '', points: '1' };
+          const jobApps = applicantsByJob[asm.job_id] ?? [];
+          const results = resultsByAsm[asm.id] ?? [];
+          return (
+            <article key={asm.id} className="yg-card space-y-4 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-brand-100 pb-3">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-brand-900">{asm.title}</h3>
+                  <p className="text-xs text-brand-900/60">
+                    {asm.questions.length} questions · Pass {asm.passing_score}% · {asm.duration_minutes ?? '—'} mins
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await assessmentService.remove(asm.id);
+                      await load();
+                    } catch (err) {
+                      showToast((err as Error).message, 'error');
+                    }
+                  }}
+                  className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
 
-                <p className="text-sm text-brand-900/70">{asm.description}</p>
+              <div className="space-y-2 text-xs">
+                {asm.questions.map((q, idx) => (
+                  <div key={q.id} className="flex items-center justify-between rounded-lg bg-brand-50/40 px-3 py-2">
+                    <span><strong>Q{idx + 1} ({q.question_type}):</strong> {q.prompt} ({q.points} pts)</span>
+                  </div>
+                ))}
+              </div>
 
-                {asm.instructions.length > 0 && (
-                  <ul className="space-y-1.5 text-xs text-brand-900/75">
-                    {asm.instructions.map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
-                        <span>{item}</span>
+              {/* Add Question */}
+              <div className="grid gap-2 border-t border-brand-100 pt-3 sm:grid-cols-2 lg:grid-cols-6">
+                <select className="input text-xs" value={qForm.type} onChange={(e) => setNewQ((p) => ({ ...p, [asm.id]: { ...qForm, type: e.target.value as QuestionType } }))}>
+                  <option value="single_choice">Single Choice</option>
+                  <option value="multiple_choice">Multiple Choice</option>
+                  <option value="true_false">True / False</option>
+                  <option value="short_answer">Short Answer</option>
+                </select>
+                <input className="input text-xs lg:col-span-2" placeholder="Question prompt" value={qForm.prompt} onChange={(e) => setNewQ((p) => ({ ...p, [asm.id]: { ...qForm, prompt: e.target.value } }))} />
+                {qForm.type !== 'short_answer' && qForm.type !== 'true_false' && (
+                  <input className="input text-xs" placeholder="Options (comma-sep)" value={qForm.options} onChange={(e) => setNewQ((p) => ({ ...p, [asm.id]: { ...qForm, options: e.target.value } }))} />
+                )}
+                <input className="input text-xs" placeholder={qForm.type === 'true_false' ? 'true or false' : 'Correct answer(s)'} value={qForm.correct} onChange={(e) => setNewQ((p) => ({ ...p, [asm.id]: { ...qForm, correct: e.target.value } }))} />
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={async () => {
+                    try {
+                      await assessmentService.addQuestion(asm.id, {
+                        question_type: qForm.type,
+                        prompt: qForm.prompt,
+                        options: qForm.type === 'single_choice' || qForm.type === 'multiple_choice'
+                          ? qForm.options.split(',').map((s) => s.trim()).filter(Boolean)
+                          : undefined,
+                        correct_answers: qForm.correct
+                          ? qForm.correct.split(',').map((s) => s.trim()).filter(Boolean)
+                          : undefined,
+                        points: Number(qForm.points) || 1,
+                        order_index: asm.questions.length,
+                      });
+                      setNewQ((p) => ({ ...p, [asm.id]: { ...qForm, prompt: '', options: '', correct: '' } }));
+                      showToast('Question added', 'success');
+                      await load();
+                    } catch (err) {
+                      showToast((err as Error).message, 'error');
+                    }
+                  }}
+                >
+                  Add Question
+                </button>
+              </div>
+
+              {/* Assign */}
+              <div className="flex flex-wrap items-center gap-2 border-t border-brand-100 pt-3">
+                <select className="input w-64 text-xs" value={assignApp[asm.id] ?? ''} onChange={(e) => setAssignApp((p) => ({ ...p, [asm.id]: e.target.value }))}>
+                  <option value="">Select applicant to assign…</option>
+                  {jobApps.map((a) => <option key={a.id} value={a.id}>{a.candidate_name ?? a.candidate_email}</option>)}
+                </select>
+                <button
+                  type="button"
+                  className="btn py-1.5 text-xs"
+                  onClick={async () => {
+                    const appId = assignApp[asm.id];
+                    if (!appId) return;
+                    try {
+                      await assessmentService.assign(asm.id, appId);
+                      showToast('Assessment assigned', 'success');
+                      await load();
+                    } catch (err) {
+                      showToast((err as Error).message, 'error');
+                    }
+                  }}
+                >
+                  Assign
+                </button>
+              </div>
+
+              {results.length > 0 && (
+                <div className="border-t border-brand-100 pt-3 text-xs">
+                  <p className="font-bold text-brand-900 mb-1.5">Candidate results</p>
+                  <ul className="space-y-1.5">
+                    {results.map((r) => (
+                      <li key={r.id} className="flex flex-wrap items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
+                        <span><strong>{r.candidate_name ?? r.candidate_email}</strong></span>
+                        <span className="flex items-center gap-2">
+                          <StatusBadge status={r.status} />
+                          {r.total_score != null && <span>{r.total_score}/{r.max_score} ({r.percentage?.toFixed(1)}%)</span>}
+                        </span>
                       </li>
                     ))}
                   </ul>
-                )}
-
-                <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-brand-100 pt-4 text-xs font-medium text-brand-900/65">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-brand-600" />
-                    Due {formatDate(asm.dueDate)}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users className="h-3.5 w-3.5 text-brand-600" />
-                    {asm.assignedCandidateIds.length} assigned
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    Duration: {asm.durationEstimate}
-                  </span>
                 </div>
-
-                {/* Deadline management */}
-                <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-brand-900/70">
-                      {isClosed
-                        ? `Closed · deadline was ${formatDate(asm.dueDate)}`
-                        : deadline.label}
-                    </p>
-                    {!isClosed && (
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleExtend(asm, 3)}
-                          className="btn-secondary px-2.5 py-1.5 text-xs"
-                          title="Extend deadline by 3 days"
-                        >
-                          <CalendarPlus className="h-3.5 w-3.5" />
-                          +3 days
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleExtend(asm, 7)}
-                          className="btn-secondary px-2.5 py-1.5 text-xs"
-                          title="Extend deadline by 7 days"
-                        >
-                          <CalendarPlus className="h-3.5 w-3.5" />
-                          +7 days
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-brand-100 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(asm)}
-                    className="btn-secondary px-3 py-1.5 text-xs"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit
-                  </button>
-                  {isClosed ? (
-                    <button
-                      type="button"
-                      onClick={() => setStatus(asm, 'Active')}
-                      className="btn-ghost px-3 py-1.5 text-xs text-emerald-700 hover:bg-emerald-50"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      Reopen
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmClose(asm)}
-                      className="btn-ghost px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50"
-                    >
-                      <Lock className="h-3.5 w-3.5" />
-                      Close
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editingId ? 'Edit practical assessment' : 'Create practical assessment'}
-        subtitle={
-          editingId
-            ? 'Changes are immediately reflected in the candidate portal.'
-            : 'Define the brief, deadline, deliverables, and candidates.'
-        }
-        size="lg"
-      >
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="asm-title" className="mb-1 block text-xs font-semibold text-brand-900/75">
-                Assessment title
-              </label>
-              <input
-                id="asm-title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="input"
-                placeholder="e.g. REST API Mini Project"
-              />
-            </div>
-            <div>
-              <label htmlFor="asm-job" className="mb-1 block text-xs font-semibold text-brand-900/75">
-                Associated job
-              </label>
-              <select id="asm-job" value={jobId} onChange={(e) => setJobId(e.target.value)} className="input">
-                {jobs.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="asm-due" className="mb-1 block text-xs font-semibold text-brand-900/75">
-                Deadline
-              </label>
-              <input
-                id="asm-due"
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="input"
-              />
-            </div>
-            <div>
-              <label htmlFor="asm-duration" className="mb-1 block text-xs font-semibold text-brand-900/75">
-                Estimated duration
-              </label>
-              <input
-                id="asm-duration"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                className="input"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="asm-desc" className="mb-1 block text-xs font-semibold text-brand-900/75">
-              Description
-            </label>
-            <textarea
-              id="asm-desc"
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="input resize-none"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="asm-instructions" className="mb-1 block text-xs font-semibold text-brand-900/75">
-                Instructions (one per line)
-              </label>
-              <textarea
-                id="asm-instructions"
-                rows={3}
-                value={instructionsText}
-                onChange={(e) => setInstructionsText(e.target.value)}
-                className="input resize-none"
-                placeholder={'Use TypeScript\nAdd README setup guide'}
-              />
-            </div>
-            <div>
-              <label htmlFor="asm-deliverables" className="mb-1 block text-xs font-semibold text-brand-900/75">
-                Deliverables (one per line)
-              </label>
-              <textarea
-                id="asm-deliverables"
-                rows={3}
-                value={deliverablesText}
-                onChange={(e) => setDeliverablesText(e.target.value)}
-                className="input resize-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <p className="mb-2 text-xs font-semibold text-brand-900/75">
-              Assign to candidates ({selectedCandidates.length} selected)
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {applications.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => toggleCandidate(a.id)}
-                  aria-pressed={selectedCandidates.includes(a.id)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                    selectedCandidates.includes(a.id)
-                      ? 'border-brand-600 bg-brand-600 text-white'
-                      : 'border-brand-200 bg-white text-brand-900/75 hover:border-brand-400'
-                  }`}
-                >
-                  {a.candidateName}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {formError && <p className="text-xs font-medium text-rose-600">{formError}</p>}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary">
-              Cancel
-            </button>
-            <button type="submit" className="btn">
-              {editingId ? 'Save Changes' : 'Create & Assign'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      <ConfirmDialog
-        open={Boolean(confirmClose)}
-        title="Close this assessment?"
-        description={
-          confirmClose
-            ? `"${confirmClose.title}" will be marked Closed. Candidates will see it as closed and will not be able to submit new work. You can reopen it later.`
-            : ''
-        }
-        confirmLabel="Close assessment"
-        tone="danger"
-        onConfirm={() => confirmClose && setStatus(confirmClose, 'Closed')}
-        onCancel={() => setConfirmClose(null)}
-      />
+              )}
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
 }

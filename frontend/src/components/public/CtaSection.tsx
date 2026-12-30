@@ -55,6 +55,13 @@ export function CtaSection() {
                 >
                   Sign in
                 </Link>
+                <span aria-hidden="true" className="mx-2 text-white/35">·</span>
+                <Link
+                  to="/admin/dashboard"
+                  className="rounded font-semibold text-white/90 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                >
+                  Admin portal
+                </Link>
               </p>
             </div>
           </div>

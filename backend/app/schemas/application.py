@@ -37,6 +37,10 @@ class ApplicationStatusUpdate(BaseModel):
         return _clean_optional_str(value)
 
 
+class ApplicationResumeUpdate(BaseModel):
+    resume_id: UUID
+
+
 class WithdrawRequest(BaseModel):
     note: str | None = Field(default=None, max_length=1000)
 

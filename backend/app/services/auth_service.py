@@ -348,3 +348,19 @@ def logout_with_refresh_token(
     if stored_token.revoked_at is None:
         stored_token.revoked_at = _utc_now()
         db.commit()
+
+
+def change_user_password(
+    db: Session,
+    user: User,
+    *,
+    current_password: str,
+    new_password: str,
+) -> None:
+    """Verify current password, update bcrypt hash, and revoke active refresh tokens."""
+    if not verify_password(current_password, user.password_hash):
+        raise AuthenticationError("Current password is incorrect.")
+
+    user.password_hash = hash_password(new_password)
+    revoke_all_user_refresh_tokens(db, user.id, revoked_at=_utc_now())
+    db.commit()
