@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, RefreshCw, Sparkles, Upload } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Sparkles, Upload } from 'lucide-react';
 import { applicationService } from '../../services/applicationService';
 import { hiringService } from '../../services/hiringService';
 import { profileService } from '../../services/profileService';
-import { screeningService } from '../../services/screeningService';
 import type {
   ApplicationDetailResponse,
-  CandidateScreeningResponse,
   HiringDecisionCandidateResponse,
   ResumeResponse,
 } from '../../types/api';
@@ -15,6 +13,7 @@ import { useToast } from '../../context/ToastContext';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { InterviewPipelinePanel } from '../../components/candidate/InterviewPipelinePanel';
 import { formatDateTime } from '../../utils/format';
 
 export function ApplicationDetailsPage() {
@@ -22,34 +21,32 @@ export function ApplicationDetailsPage() {
   const { showToast } = useToast();
   const [app, setApp] = useState<ApplicationDetailResponse | null>(null);
   const [decisions, setDecisions] = useState<HiringDecisionCandidateResponse[]>([]);
-  const [screenings, setScreenings] = useState<CandidateScreeningResponse[]>([]);
   const [resumes, setResumes] = useState<ResumeResponse[]>([]);
   const [selectedResumeId, setSelectedResumeId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [withdrawing, setWithdrawing] = useState(false);
   const [updatingResume, setUpdatingResume] = useState(false);
+  const [rescreenTrigger, setRescreenTrigger] = useState(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!id) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError('');
     try {
-      const [detail, dec, scr, resList] = await Promise.all([
+      const [detail, dec, resList] = await Promise.all([
         applicationService.getApplication(id),
         hiringService.listMyApplicationDecisions(id),
-        screeningService.getMyApplicationScreenings(id).catch(() => ({ items: [] })),
         profileService.listResumes().catch(() => [] as ResumeResponse[]),
       ]);
       setApp(detail);
       setDecisions(dec.items);
-      setScreenings(scr.items);
       setResumes(resList);
       setSelectedResumeId(detail.resume_id ?? resList[0]?.id ?? '');
     } catch (err) {
-      setError((err as Error).message || 'Could not load application.');
+      if (!silent) setError((err as Error).message || 'Could not load application.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [id]);
 
@@ -79,8 +76,9 @@ export function ApplicationDetailsPage() {
       showToast(
         'Resume updated',
         'success',
-        'AI will re-evaluate your updated resume and update your status shortly.',
+        'Wait for a minute — AI is re-screening your resume (35s timer started).',
       );
+      setRescreenTrigger((n) => n + 1);
       await load();
     } catch (err) {
       showToast((err as Error).message || 'Could not update resume.', 'error');
@@ -89,12 +87,15 @@ export function ApplicationDetailsPage() {
     }
   };
 
+  const handleSilentRefresh = useCallback(() => {
+    void load(true);
+  }, [load]);
+
   if (loading) return <LoadingState label="Loading application..." />;
-  if (error || !app) return <ErrorState message={error || 'Not found'} onRetry={load} />;
+  if (error || !app) return <ErrorState message={error || 'Not found'} onRetry={() => void load(false)} />;
 
   const canWithdraw = !['withdrawn', 'rejected', 'selected'].includes(app.status);
   const canUpdateResume = app.status === 'applied' || app.status === 'screening';
-  const latestScreening = screenings[0];
 
   return (
     <div className="space-y-6">
@@ -102,7 +103,7 @@ export function ApplicationDetailsPage() {
         <Link to="/candidate/applications" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline">
           <ArrowLeft className="h-4 w-4" /> Back to applications
         </Link>
-        <button type="button" onClick={load} className="btn-secondary py-1.5 text-xs">
+        <button type="button" onClick={() => void load(false)} className="btn-secondary py-1.5 text-xs">
           <RefreshCw className="h-3.5 w-3.5" /> Refresh status
         </button>
       </div>
@@ -123,41 +124,21 @@ export function ApplicationDetailsPage() {
           </div>
         </div>
 
-        {/* AI Resume Screening Status & Update Resume */}
-        <section className="rounded-2xl border border-brand-100 bg-brand-50/40 p-4 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-brand-900">
-            <Sparkles className="h-4 w-4 text-brand-600" />
-            AI Resume Evaluation Status
-          </div>
-          {latestScreening ? (
-            <div className="space-y-2 text-xs text-brand-900/80">
-              <p className="flex items-center gap-1.5 font-semibold text-emerald-800">
-                <CheckCircle2 className="h-4 w-4" />
-                Evaluated {formatDateTime(latestScreening.created_at)}
-              </p>
-              {latestScreening.recommendation_summary && (
-                <p>{latestScreening.recommendation_summary}</p>
-              )}
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div>
-                  <strong className="text-emerald-800">Matched skills:</strong>{' '}
-                  {latestScreening.matching_skills.join(', ') || 'None detected yet'}
-                </div>
-                <div>
-                  <strong className="text-amber-800">Missing / unverified:</strong>{' '}
-                  {latestScreening.missing_skills.join(', ') || 'None'}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-brand-900/70">
-              Your resume is queued for automatic AI screening. Wait a minute and click <strong>Refresh status</strong> to see your updated status.
-              Once selected by AI screening, your profile will be reported to the recruiter.
-            </p>
-          )}
+        {/* End-to-End Automated AI Interview Pipeline */}
+        <InterviewPipelinePanel
+          applicationId={app.id}
+          rescreenTrigger={rescreenTrigger}
+          onStatusChange={handleSilentRefresh}
+        />
 
-          {canUpdateResume && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-brand-100 pt-3">
+        {/* Update Resume (while eligible for re-screening) */}
+        {canUpdateResume && (
+          <section className="rounded-2xl border border-brand-100 bg-brand-50/40 p-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-brand-900">
+              <Sparkles className="h-4 w-4 text-brand-600" />
+              Update Resume &amp; Re-screen
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               {resumes.length === 0 ? (
                 <Link to="/candidate/profile" className="btn-secondary py-1.5 text-xs">
                   <Upload className="h-3.5 w-3.5" /> Upload a PDF resume in Profile
@@ -188,8 +169,8 @@ export function ApplicationDetailsPage() {
                 </>
               )}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
         {app.cover_letter && (
           <section>

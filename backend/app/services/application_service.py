@@ -228,14 +228,21 @@ def apply_to_job(
     if job.application_deadline is not None and ensure_utc(job.application_deadline) < utc_now():
         raise ValidationError("The application deadline for this job has passed.")
 
+    # TODO: TESTING MODE — temporarily allow re-applying to the same job by resetting the previous attempt.
+    # Restore `raise ConflictError("You have already applied for this job.")` after testing is complete.
     existing = db.execute(
-        select(JobApplication.id).where(
+        select(JobApplication).where(
             JobApplication.job_id == job.id,
             JobApplication.candidate_user_id == candidate.id,
         )
     ).scalar_one_or_none()
     if existing is not None:
-        raise ConflictError("You have already applied for this job.")
+        from sqlalchemy import delete as _sa_delete
+        from app.models.pipeline import InterviewPipeline
+
+        db.execute(_sa_delete(InterviewPipeline).where(InterviewPipeline.application_id == existing.id))
+        db.delete(existing)
+        db.flush()
 
     resume_id: UUID | None = None
     if payload.resume_id is not None:

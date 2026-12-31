@@ -10,10 +10,10 @@ const ROUTE_TITLES: Record<string, string> = {
   dashboard: 'Dashboard',
   recruiters: 'Recruiter Approvals',
   users: 'User Management',
-  jobs: 'Jobs',
-  create: 'Create Job',
+  jobs: 'Explore Jobs',
+  create: 'Hire Now',
   edit: 'Edit Job',
-  applications: 'My Applications',
+  applications: 'My Application',
   applicants: 'Applicant Management',
   candidates: 'Candidate Details',
   screening: 'AI Resume Screening',
@@ -25,16 +25,19 @@ const ROUTE_TITLES: Record<string, string> = {
   interviews: 'AI Interview',
   decisions: 'Hiring Decisions',
   offers: 'Offers',
+  inbox: 'Inbox',
+  security: 'Account & Security',
   onboarding: 'Onboarding',
   notifications: 'Notifications',
-  profile: 'Profile & Settings',
+  profile: 'Profile',
   apply: 'Apply for Job',
 };
 
 function resolveTitle(pathname: string): string {
   const parts = pathname.split('/').filter(Boolean);
   if (parts[1] === 'jobs' && parts[3] === 'edit') return 'Edit Job';
-  if (parts[1] === 'jobs' && parts[2] === 'create') return 'Create Job';
+  if (parts[1] === 'jobs' && parts[2] === 'create') return 'Hire Now';
+  if (parts[0] === 'recruiter' && parts[1] === 'jobs') return 'Jobs';
   for (let i = parts.length - 1; i >= 1; i -= 1) {
     const key = parts[i];
     if (ROUTE_TITLES[key]) return ROUTE_TITLES[key];

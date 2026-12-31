@@ -52,6 +52,7 @@ from app.models.job import Job
 from app.models.notification import Notification
 from app.models.offer import Offer, OfferHistory
 from app.models.onboarding import OnboardingRecord, OnboardingTask
+from app.models.pipeline import InterviewPipeline
 from app.models.project import (
     ProjectAssignment,
     ProjectCandidateAssignment,
@@ -88,6 +89,7 @@ __all__ = [
     "HiringDecision",
     "HiringDecisionType",
     "InterviewDifficulty",
+    "InterviewPipeline",
     "InterviewQuestion",
     "InterviewSession",
     "InterviewStatus",
