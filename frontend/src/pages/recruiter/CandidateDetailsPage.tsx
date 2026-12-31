@@ -9,6 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { RecruiterPipelinePanel } from '../../components/recruiter/RecruiterPipelinePanel';
 import { formatDateTime } from '../../utils/format';
 
 export function CandidateDetailsPage() {
@@ -98,6 +99,13 @@ export function CandidateDetailsPage() {
           </button>
         </div>
 
+        {/* Automated AI Interview Pipeline Marks, PDF Report & HR Decision */}
+        <RecruiterPipelinePanel
+          applicationId={packet.application_id}
+          applicationStatus={packet.application_status}
+          onDecisionRecorded={load}
+        />
+
         {packet.candidate_profile && (
           <section className="space-y-2">
             <h2 className="font-display text-base font-bold text-brand-900">Profile summary</h2>
@@ -112,34 +120,6 @@ export function CandidateDetailsPage() {
             </div>
           </section>
         )}
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="rounded-xl border border-brand-100 p-4">
-            <h3 className="text-sm font-bold text-brand-900">Screening reports ({packet.screenings.length})</h3>
-            {packet.screenings.length === 0 ? (
-              <p className="mt-1 text-xs text-brand-900/60">No screening run yet.</p>
-            ) : (
-              packet.screenings.slice(0, 2).map((s) => (
-                <div key={s.id} className="mt-2 text-xs">
-                  <p className="font-semibold">Score: {s.overall_score ?? '—'}/100 ({s.provider})</p>
-                  <p className="text-brand-900/70">{s.recommendation_summary ?? s.error_message}</p>
-                </div>
-              ))
-            )}
-          </section>
-          <section className="rounded-xl border border-brand-100 p-4">
-            <h3 className="text-sm font-bold text-brand-900">Assessments ({packet.assessment_summaries.length})</h3>
-            {packet.assessment_summaries.length === 0 ? (
-              <p className="mt-1 text-xs text-brand-900/60">No assessments assigned.</p>
-            ) : (
-              packet.assessment_summaries.map((a) => (
-                <p key={a.id} className="mt-1 text-xs">
-                  <strong>{a.assessment_title}</strong>: {a.status} {a.percentage != null ? `(${a.percentage.toFixed(1)}%)` : ''}
-                </p>
-              ))
-            )}
-          </section>
-        </div>
 
         <section className="rounded-xl border border-brand-100 p-4">
           <h3 className="text-sm font-bold text-brand-900">Hiring decisions ({packet.decisions.length})</h3>

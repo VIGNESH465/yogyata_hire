@@ -408,6 +408,7 @@ def _run_llm_screening(
     job_payload = {
         "title": job.title,
         "description": job.description,
+        "responsibilities": job.responsibilities,
         "requirements": job.requirements,
         "required_skills": list(job.required_skills or []),
         "preferred_skills": list(job.preferred_skills or []),

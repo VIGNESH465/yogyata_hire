@@ -8,6 +8,7 @@ import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { OfferCountdownTimer } from '../../components/common/OfferCountdownTimer';
 import { formatDate } from '../../utils/format';
 import { downloadOfferPdf } from '../../utils/offerPdf';
 
@@ -73,7 +74,12 @@ export function CandidateOffersPage() {
                     {o.compensation_currency} {o.compensation_amount.toLocaleString()} ({o.compensation_period}) · Start {formatDate(o.start_date)} · Valid until {formatDate(o.expires_at)}
                   </p>
                 </div>
-                <StatusBadge status={o.status} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {o.status === 'sent' && (
+                    <OfferCountdownTimer expiresAt={o.expires_at} onExpire={load} />
+                  )}
+                  <StatusBadge status={o.status} />
+                </div>
               </div>
 
               {o.terms && <p className="whitespace-pre-line text-sm text-brand-900/80">{o.terms}</p>}

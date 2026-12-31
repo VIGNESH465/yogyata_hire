@@ -113,7 +113,7 @@ export function CreateJobPage() {
       <Link to="/recruiter/jobs" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:underline">
         <ArrowLeft className="h-4 w-4" /> Back to jobs
       </Link>
-      <PageHeader title={isEdit ? 'Edit Job' : 'Create Job'} subtitle="Define role details and skills for applicants and screening." />
+      <PageHeader title={isEdit ? 'Edit Job' : 'Hire Now'} subtitle="Define role details and skills for applicants and screening." />
 
       <form onSubmit={handleSubmit} className="yg-card space-y-4 p-6">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -167,10 +167,6 @@ export function CreateJobPage() {
             Responsibilities
             <textarea className="input mt-1 min-h-20" value={form.responsibilities} onChange={(e) => setForm({ ...form, responsibilities: e.target.value })} />
           </label>
-          <label className="text-xs font-semibold text-brand-900 sm:col-span-2">
-            Requirements
-            <textarea className="input mt-1 min-h-20" value={form.requirements} onChange={(e) => setForm({ ...form, requirements: e.target.value })} />
-          </label>
         </div>
 
         <div className="flex flex-wrap gap-6 text-sm font-medium text-brand-900">
@@ -194,7 +190,7 @@ export function CreateJobPage() {
         )}
 
         <button type="submit" disabled={saving} className="btn">
-          {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create job'}
+          {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Hire Now'}
         </button>
       </form>
     </div>

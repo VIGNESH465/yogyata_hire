@@ -4,7 +4,8 @@ import {
   LayoutDashboard,
   Briefcase,
   FileText,
-  Gift,
+  Inbox,
+  Lock,
   User,
   Bell,
   LogOut,
@@ -14,7 +15,6 @@ import {
   ShieldCheck,
   Users,
   PlusCircle,
-  BarChart3,
 } from 'lucide-react';
 import { BrandLogo } from '../ui/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
@@ -30,21 +30,19 @@ interface NavEntry {
 
 const CANDIDATE_NAV: NavEntry[] = [
   { to: '/candidate/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/candidate/jobs', label: 'Opportunities', icon: Briefcase },
-  { to: '/candidate/applications', label: 'My Applications', icon: FileText },
-  { to: '/candidate/evaluations', label: 'My Jobs', icon: BarChart3 },
-  { to: '/candidate/offers', label: 'Offers', icon: Gift },
-  { to: '/candidate/notifications', label: 'Notifications', icon: Bell },
+  { to: '/candidate/jobs', label: 'Explore Jobs', icon: Briefcase },
+  { to: '/candidate/applications', label: 'My Application', icon: FileText },
+  { to: '/candidate/inbox', label: 'Inbox', icon: Inbox },
   { to: '/candidate/profile', label: 'Profile', icon: User },
+  { to: '/candidate/security', label: 'Account and Security', icon: Lock },
 ];
 
 const RECRUITER_NAV: NavEntry[] = [
   { to: '/recruiter/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/recruiter/jobs/create', label: 'Post Job', icon: PlusCircle },
-  { to: '/recruiter/jobs', label: 'My Jobs', icon: Briefcase, end: true },
-  { to: '/recruiter/offers', label: 'Offers', icon: Gift },
-  { to: '/recruiter/notifications', label: 'Notifications', icon: Bell },
+  { to: '/recruiter/jobs/create', label: 'Hire Now', icon: PlusCircle },
+  { to: '/recruiter/inbox', label: 'Inbox', icon: Inbox },
   { to: '/recruiter/profile', label: 'Profile', icon: User },
+  { to: '/recruiter/security', label: 'Account & Security', icon: Lock },
 ];
 
 const ADMIN_NAV: NavEntry[] = [

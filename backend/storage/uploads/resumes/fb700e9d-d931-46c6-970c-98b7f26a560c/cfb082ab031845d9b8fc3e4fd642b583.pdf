@@ -1,0 +1,229 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+6 0 obj << /Length 6093 >> stream
+BT
+0.1 0.16 0.34 rg
+/F2 20 Tf
+1 0 0 1 48 795 Tm
+(DEEPAK SAM) Tj
+0.25 0.32 0.45 rg
+/F1 9.5 Tf
+1 0 0 1 48 777 Tm
+(Data Scientist  |  Bengaluru, India  |  deepaksam@gmail.com  |  +91 98765 43210) Tj
+0.1 0.16 0.34 rg
+0.25 0.32 0.45 rg
+/F1 9.5 Tf
+1 0 0 1 48 762 Tm
+(LinkedIn: linkedin.com/in/deepaksam  |  GitHub: github.com/deepaksam) Tj
+0.1 0.16 0.34 rg
+ET
+0.15 0.35 0.65 RG
+1.0 w
+48 753 m 547 753 l S
+BT
+0.1 0.16 0.34 rg
+0.08 0.22 0.50 rg
+/F2 11 Tf
+1 0 0 1 48 733 Tm
+(PROFESSIONAL SUMMARY) Tj
+0.1 0.16 0.34 rg
+ET
+0.78 0.84 0.92 RG
+0.6 w
+48 730 m 547 730 l S
+BT
+0.12 0.16 0.22 rg
+/F1 9.1 Tf
+1 0 0 1 48 716 Tm
+(Detail-oriented Data Scientist with 3 years of experience handling large datasets, building machine) Tj
+/F1 9.1 Tf
+1 0 0 1 48 703.5 Tm
+(learning models, and delivering executive dashboards in Tableau and PowerBI. Known for proficiency) Tj
+/F1 9.1 Tf
+1 0 0 1 48 691.0 Tm
+(in Python, SQL, and statistics, paired with strong communication skills and team collaboration.) Tj
+0.08 0.22 0.50 rg
+/F2 11 Tf
+1 0 0 1 48 672.5 Tm
+(TECHNICAL SKILLS) Tj
+0.1 0.16 0.34 rg
+ET
+0.78 0.84 0.92 RG
+0.6 w
+48 669.5 m 547 669.5 l S
+BT
+0.12 0.16 0.22 rg
+/F1 9.1 Tf
+1 0 0 1 48 655.5 Tm
+(Languages & Data: Python, SQL, PostgreSQL, Pandas, NumPy, Statistics, Data Analysis) Tj
+/F1 9.1 Tf
+1 0 0 1 48 643.0 Tm
+(Machine Learning: Scikit-learn, Regression, Classification, Feature Engineering, NLP, Model Evaluation) Tj
+/F1 9.1 Tf
+1 0 0 1 48 630.5 Tm
+(BI & Visualization: Tableau \(Tableu\), PowerBI, Power BI, Excel, Matplotlib, Seaborn) Tj
+/F1 9.1 Tf
+1 0 0 1 48 618.0 Tm
+(Tools & Workflow: Git&Github, Git, GitHub, Jupyter Notebook, Docker, REST API, Agile) Tj
+/F1 9.1 Tf
+1 0 0 1 48 605.5 Tm
+(Soft Skills: Strong communication skills, Team collaboration, Stakeholder presentation, Problem solving) Tj
+0.08 0.22 0.50 rg
+/F2 11 Tf
+1 0 0 1 48 587.0 Tm
+(WORK EXPERIENCE) Tj
+0.1 0.16 0.34 rg
+ET
+0.78 0.84 0.92 RG
+0.6 w
+48 584.0 m 547 584.0 l S
+BT
+0.12 0.16 0.22 rg
+0.08 0.12 0.20 rg
+/F2 9.5 Tf
+1 0 0 1 48 570.0 Tm
+(Data Scientist - InsightFlow Analytics) Tj
+0.12 0.16 0.22 rg
+0.32 0.38 0.48 rg
+/F1 8.8 Tf
+1 0 0 1 48 557.0 Tm
+(Bengaluru, India  |  Jun 2024 - Present) Tj
+0.12 0.16 0.22 rg
+/F1 8.9 Tf
+1 0 0 1 56 544.0 Tm
+(- Built end-to-end Python and SQL pipelines handling data from 500,000+ monthly customer records.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 531.8 Tm
+(- Developed a customer churn Machine Learning model achieving 92% AUC and reducing churn by 18%.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 519.5999999999999 Tm
+(- Designed interactive Tableau and PowerBI dashboards used daily by 40+ business stakeholders.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 507.3999999999999 Tm
+(- Improved reporting speed by 45% through optimized SQL queries, indexing, and automated scripts.) Tj
+0.08 0.12 0.20 rg
+/F2 9.5 Tf
+1 0 0 1 48 490.19999999999993 Tm
+(Junior Data Analyst - MetricWave Technologies) Tj
+0.12 0.16 0.22 rg
+0.32 0.38 0.48 rg
+/F1 8.8 Tf
+1 0 0 1 48 477.19999999999993 Tm
+(Chennai, India  |  Jul 2022 - May 2024) Tj
+0.12 0.16 0.22 rg
+/F1 8.9 Tf
+1 0 0 1 56 464.19999999999993 Tm
+(- Applied descriptive and inferential Statistics \(A/B testing\) to optimize conversions by 22%.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 451.99999999999994 Tm
+(- Automated weekly KPI reports using Python \(Pandas, NumPy\) and PowerBI, saving 12 hours per week.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 439.79999999999995 Tm
+(- Collaborated closely with engineering and product teams via Git&Github and agile sprint reviews.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 427.59999999999997 Tm
+(- Presented clear data insights to non-technical leaders, demonstrating strong communication skills.) Tj
+0.08 0.22 0.50 rg
+/F2 11 Tf
+1 0 0 1 48 409.4 Tm
+(KEY PROJECTS) Tj
+0.1 0.16 0.34 rg
+ET
+0.78 0.84 0.92 RG
+0.6 w
+48 406.4 m 547 406.4 l S
+BT
+0.12 0.16 0.22 rg
+0.08 0.12 0.20 rg
+/F2 9.5 Tf
+1 0 0 1 48 392.4 Tm
+(1. E-Commerce Demand Forecasting Engine  \(Python, SQL, Machine Learning, PowerBI\)) Tj
+0.12 0.16 0.22 rg
+/F1 8.9 Tf
+1 0 0 1 56 379.4 Tm
+(- Engineered time-series features on 200,000+ sales rows, reducing forecast error \(RMSE\) by 31%.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 367.2 Tm
+(- Published an executive PowerBI dashboard tracking weekly inventory accuracy and revenue forecasts.) Tj
+0.08 0.12 0.20 rg
+/F2 9.5 Tf
+1 0 0 1 48 350.0 Tm
+(2. Customer Segmentation & Retention Analytics  \(Python, Statistics, Tableau, Git&Github\)) Tj
+0.12 0.16 0.22 rg
+/F1 8.9 Tf
+1 0 0 1 56 337.0 Tm
+(- Performed K-Means clustering and cohort analysis to segment 85,000 active customers into 5 groups.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 324.8 Tm
+(- Built an interactive Tableau dashboard enabling marketing teams to improve campaign ROI by 27%.) Tj
+0.08 0.12 0.20 rg
+/F2 9.5 Tf
+1 0 0 1 48 307.6 Tm
+(3. Automated Resume Screening NLP Pipeline  \(Python, FastAPI, SQL, Scikit-learn\)) Tj
+0.12 0.16 0.22 rg
+/F1 8.9 Tf
+1 0 0 1 56 294.6 Tm
+(- Developed a text classification pipeline matching skills with 89% accuracy using TF-IDF similarity.) Tj
+/F1 8.9 Tf
+1 0 0 1 56 282.40000000000003 Tm
+(- Version-controlled and deployed the API collaboratively using Git, GitHub, and Docker containers.) Tj
+0.08 0.22 0.50 rg
+/F2 11 Tf
+1 0 0 1 48 264.20000000000005 Tm
+(EDUCATION) Tj
+0.1 0.16 0.34 rg
+ET
+0.78 0.84 0.92 RG
+0.6 w
+48 261.20000000000005 m 547 261.20000000000005 l S
+BT
+0.12 0.16 0.22 rg
+0.08 0.12 0.20 rg
+/F2 9.5 Tf
+1 0 0 1 48 247.20000000000005 Tm
+(Bachelor of Technology \(B.Tech\) in Computer Science & Data Science) Tj
+0.12 0.16 0.22 rg
+0.32 0.38 0.48 rg
+/F1 8.8 Tf
+1 0 0 1 48 234.20000000000005 Tm
+(Anna University, Chennai  |  2018 - 2022  |  CGPA: 8.6 / 10) Tj
+0.12 0.16 0.22 rg
+0.08 0.22 0.50 rg
+/F2 11 Tf
+1 0 0 1 48 215.20000000000005 Tm
+(CERTIFICATIONS & ACHIEVEMENTS) Tj
+0.1 0.16 0.34 rg
+ET
+0.78 0.84 0.92 RG
+0.6 w
+48 212.20000000000005 m 547 212.20000000000005 l S
+BT
+0.12 0.16 0.22 rg
+/F1 8.9 Tf
+1 0 0 1 56 198.20000000000005 Tm
+(- Google Data Analytics Professional Certificate \(2023\)) Tj
+/F1 8.9 Tf
+1 0 0 1 56 186.00000000000006 Tm
+(- Microsoft Certified: Power BI Data Analyst Associate \(2024\)) Tj
+/F1 8.9 Tf
+1 0 0 1 56 173.80000000000007 Tm
+(- Winner - National College Data Science Hackathon among 120+ participating teams \(2022\)) Tj
+ET
+endstream endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer << /Size 7 /Root 1 0 R >>
+startxref
+6541
+%%EOF
