@@ -206,7 +206,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Who are the user roles in Yogyata?',
     answer:
-      'Yogyata separates access into two roles. Administrators (Recruiters and Hiring Managers) manage requisitions, shortlisting, assessments, and onboarding. Applicants (Candidates) browse roles, submit resumes and .zip projects, accept offers, and complete onboarding tasks.',
+      'Yogyata provides dedicated portals for three roles: Candidates browse roles, submit resumes and .zip projects, complete assessments, accept offers, and finish onboarding; Recruiters manage job postings, review AI-assisted rankings and evaluations, issue offers, and track hiring; and Administrators verify recruiter accounts and oversee platform access.',
   },
   {
     question: 'How are resumes shortlisted?',
@@ -234,13 +234,13 @@ export const FAQ_ITEMS: FaqItem[] = [
       'Selected candidates receive offer documentation, submit required verification records, and complete pre-joining requirements. Administrators verify documents and track onboarding completion.',
   },
   {
-    question: 'What are the three implementation phases?',
+    question: 'How do candidates track applications and receive updates?',
     answer:
-      'Phase 1 covers the core platform, role-based access control, the job board, and resume screening. Phase 2 adds the practical assessment engine, .zip validation pipeline, and reviewer scorecards. Phase 3 delivers offer workflows, verification checklists, and lifecycle status notifications.',
+      'Candidates can follow every stage of their application from one portal. Important updates—including application confirmations, interview progress, offer letters, and status changes—arrive directly in the Inbox with an unread indicator so nothing is missed.',
   },
   {
-    question: 'Is this build connected to a live backend or AI API?',
+    question: 'How does recruiter access and account security work?',
     answer:
-      'No. This is a frontend build that uses sample data and client-side state. It is structured so a backend can be integrated later without rebuilding the interface.',
+      'Recruiters register and wait for administrator verification before posting jobs or managing applicants. Each role has separate access permissions, and users can update their password anytime from Account and Security.',
   },
 ];

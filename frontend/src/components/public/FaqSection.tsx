@@ -24,8 +24,8 @@ export function FaqSection() {
             Answers before you get started.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-brand-900/65">
-            Quick answers about the workflow, the two user roles, and what this frontend
-            preview includes.
+            Quick answers about how Yogyata works, user roles, and our end-to-end
+            hiring workflow.
           </p>
         </div>
 

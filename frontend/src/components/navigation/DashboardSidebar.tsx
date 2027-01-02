@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Briefcase,
@@ -18,6 +18,10 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../ui/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
+import {
+  NOTIFICATIONS_UPDATED_EVENT,
+  notificationService,
+} from '../../services/notificationService';
 import { UserRole } from '../../types';
 import { cn } from '../../utils/cn';
 
@@ -82,7 +86,37 @@ export function DashboardSidebar({
 }: DashboardSidebarProps) {
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const items = NAV_BY_ROLE[role];
+  const hasInbox = role === 'candidate' || role === 'recruiter';
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadUnreadCount = useCallback(async () => {
+    if (!hasInbox) return;
+    try {
+      const res = await notificationService.getUnreadCount();
+      setUnreadCount(res.unread_count);
+    } catch {
+      // Non-blocking badge refresh failure
+    }
+  }, [hasInbox]);
+
+  useEffect(() => {
+    void loadUnreadCount();
+  }, [loadUnreadCount, pathname]);
+
+  useEffect(() => {
+    if (!hasInbox) return;
+    const handleUpdate = () => {
+      void loadUnreadCount();
+    };
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, handleUpdate);
+    window.addEventListener('focus', handleUpdate);
+    return () => {
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, handleUpdate);
+      window.removeEventListener('focus', handleUpdate);
+    };
+  }, [hasInbox, loadUnreadCount]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -155,17 +189,22 @@ export function DashboardSidebar({
       >
         {items.map((entry) => {
           const Icon = entry.icon;
+          const isInbox = entry.to === '/candidate/inbox' || entry.to === '/recruiter/inbox';
+          const badgeCount = isInbox ? unreadCount : 0;
+          const badgeLabel = badgeCount > 99 ? '99+' : String(badgeCount);
+          const accessibleLabel =
+            badgeCount > 0 ? `${entry.label} (${badgeCount} unread)` : entry.label;
           return (
             <NavLink
               key={entry.to}
               to={entry.to}
               end={entry.end}
               onClick={isMobile ? onCloseMobile : undefined}
-              title={compact ? entry.label : undefined}
-              aria-label={compact ? entry.label : undefined}
+              title={compact ? accessibleLabel : undefined}
+              aria-label={compact ? accessibleLabel : undefined}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center rounded-xl text-sm font-medium transition-all',
+                  'relative flex items-center rounded-xl text-sm font-medium transition-all',
                   compact ? 'justify-center px-0 py-3' : 'gap-3 px-3.5 py-2.5',
                   isActive
                     ? 'bg-brand-600 font-semibold text-white shadow-md shadow-brand-600/30'
@@ -173,8 +212,32 @@ export function DashboardSidebar({
                 )
               }
             >
-              <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-              {compact ? <span className="sr-only">{entry.label}</span> : <span className="truncate">{entry.label}</span>}
+              <span className="relative shrink-0">
+                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                {compact && badgeCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-bold leading-none text-white shadow-sm"
+                  >
+                    {badgeLabel}
+                  </span>
+                )}
+              </span>
+              {compact ? (
+                <span className="sr-only">{accessibleLabel}</span>
+              ) : (
+                <>
+                  <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                  {badgeCount > 0 && (
+                    <span
+                      aria-label={`${badgeCount} unread`}
+                      className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold leading-none text-white shadow-sm"
+                    >
+                      {badgeLabel}
+                    </span>
+                  )}
+                </>
+              )}
             </NavLink>
           );
         })}

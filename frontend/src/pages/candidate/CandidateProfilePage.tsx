@@ -7,7 +7,6 @@ import { useToast } from '../../context/ToastContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
-import { SecuritySettings } from '../../components/settings/SecuritySettings';
 import { formatDate } from '../../utils/format';
 
 export function CandidateProfilePage() {
@@ -101,7 +100,7 @@ export function CandidateProfilePage() {
     <div className="space-y-6">
       <PageHeader
         title="Profile & Settings"
-        subtitle="All changes and resume uploads persist in PostgreSQL through the backend API."
+        subtitle="Update your personal details, resumes, skills, experience, and portfolio."
       />
 
       {/* Core Profile */}
@@ -430,8 +429,6 @@ export function CandidateProfilePage() {
           </div>
         </section>
       </div>
-
-      <SecuritySettings />
     </div>
   );
 }
