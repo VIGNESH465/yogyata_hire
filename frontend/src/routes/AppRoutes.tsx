@@ -28,7 +28,6 @@ import { EvaluationReportsPage } from '../pages/candidate/EvaluationReportsPage'
 import { CandidateOffersPage } from '../pages/candidate/CandidateOffersPage';
 import { CandidateOnboardingPage } from '../pages/candidate/CandidateOnboardingPage';
 import { CandidateProfilePage } from '../pages/candidate/CandidateProfilePage';
-import { CandidateNotificationsPage } from '../pages/candidate/CandidateNotificationsPage';
 import { CandidateScreeningPage } from '../pages/candidate/CandidateScreeningPage';
 import { CandidateInterviewPage } from '../pages/candidate/CandidateInterviewPage';
 import { CandidateInboxPage } from '../pages/candidate/CandidateInboxPage';
@@ -49,7 +48,6 @@ import { HiringDecisionsPage } from '../pages/recruiter/HiringDecisionsPage';
 import { OfferManagementPage } from '../pages/recruiter/OfferManagementPage';
 import { OnboardingManagementPage } from '../pages/recruiter/OnboardingManagementPage';
 import { RecruiterProfilePage } from '../pages/recruiter/RecruiterProfilePage';
-import { RecruiterNotificationsPage } from '../pages/recruiter/RecruiterNotificationsPage';
 import { RecruiterInboxPage } from '../pages/recruiter/RecruiterInboxPage';
 import { RecruiterSecurityPage } from '../pages/recruiter/RecruiterSecurityPage';
 
@@ -116,7 +114,7 @@ export function AppRoutes() {
                 <Route path="security" element={<CandidateSecurityPage />} />
                 <Route path="onboarding" element={<CandidateOnboardingPage />} />
                 <Route path="profile" element={<CandidateProfilePage />} />
-                <Route path="notifications" element={<CandidateNotificationsPage />} />
+                <Route path="notifications" element={<Navigate to="/candidate/inbox" replace />} />
                 <Route path="*" element={<Navigate to="/candidate/dashboard" replace />} />
               </Routes>
             </DashboardLayout>
@@ -153,7 +151,7 @@ export function AppRoutes() {
                 <Route path="profile" element={<RecruiterProfilePage />} />
                 <Route path="inbox" element={<RecruiterInboxPage />} />
                 <Route path="security" element={<RecruiterSecurityPage />} />
-                <Route path="notifications" element={<RecruiterNotificationsPage />} />
+                <Route path="notifications" element={<Navigate to="/recruiter/inbox" replace />} />
                 <Route path="*" element={<Navigate to="/recruiter/dashboard" replace />} />
               </Routes>
             </DashboardLayout>

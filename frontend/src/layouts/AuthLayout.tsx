@@ -52,7 +52,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
 
         <p className="relative z-10 text-xs text-brand-200/65">
-          Frontend demo preview · Prepared for FastAPI backend integration
+          © 2026 Yogyata. All rights reserved.
         </p>
       </aside>
 

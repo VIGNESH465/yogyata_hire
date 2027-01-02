@@ -82,7 +82,7 @@ export function HiringDecisionsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Hiring Decisions" subtitle="Append-only human recruiter decisions backed by PostgreSQL." />
+      <PageHeader title="Hiring Decisions" subtitle="Record and review final hiring decisions for each candidate." />
 
       <form onSubmit={handleSubmit} className="yg-card space-y-4 p-6">
         <div className="grid gap-3 sm:grid-cols-3">

@@ -39,7 +39,7 @@ export function DashboardHeader({ role, pageTitle, onOpenMobileMenu }: Dashboard
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
-          <NotificationDropdown role={role} />
+          {role === 'admin' && <NotificationDropdown role={role} />}
           <ProfileDropdown role={role} />
         </div>
       </div>
